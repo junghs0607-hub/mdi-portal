@@ -129,7 +129,8 @@ index.html ── module app.js boot() ──▶ GET /api/me, /api/apps, /api/pe
 - 앱 역할 조회 `LIKE '%USER%'` 부분오탐(SUPERUSER 등) → 콤마 경계 정확 매칭(`instr`)
 
 ### 검증 및 한계
-- Java 21개 전 파일 `java-parser` 구문 검증 통과, Spring Security 6.2.0 실제 소스와 API 시그니처 대조 확인
+- **프론트엔드 E2E 22/22 통과**: 실제 `index.html` + `app.js` 번들을 jsdom에서 구동해 부팅/개인화 복원(권한 필터·activeTabId 보정·ui 복원)/탭 열기·닫기·중복 방지/검색/디바운스 자동저장/사이드바 토글/empty state 전환을 실제 DOM에서 확인 (`scripts/frontend-e2e`, `npm test`로 재실행 가능)
+- Java 21개 전 파일 `java-parser` 구문 검증 통과, Spring Security 6.2.0 실제 소스와 API 시그니처 대조 확인 (CSRF 쿠키 메커니즘·토큰 UUID 형식 검증)
 - **한계**: 샌드박스에서 Maven Central 접속이 차단되고 Arena GitHub 앱에 `workflows` 쓰기 권한이 없어 빌드/구동 자동 검증(CI) 등록 불가 → 스모크 테스트 워크플로우를 `scripts/ci-workflow.example.yml`로 제공. `.github/workflows/ci.yml`로 복사해 push하면 빌드 + 로그인/CSRF/권한 필터링 자동 검증됨
 - 시드 앱 URL(`/board.jsp` 등)은 여전히 존재하지 않는 경로 → 이제 iframe 안에 404 대신 "로드 실패 + 다시 시도" UI가 표시됨 (실제 콘텐츠 앱 등록은 다음 과제)
 

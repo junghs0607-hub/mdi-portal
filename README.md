@@ -45,7 +45,20 @@ POST /api/auth/logout         (X-XSRF-TOKEN 헤더 필요)
 CSRF 토큰은 모든 응답의 `XSRF-TOKEN` 쿠키로 발급되며, 프론트의 `api.js`가 자동으로
 `X-XSRF-TOKEN` 헤더로 첨부한다.
 
-## CI (GitHub Actions)
+## 테스트
+
+### 프론트엔드 E2E (백엔드/DB 불필요)
+
+실제 `index.html` + `app.js`(esbuild 번들)를 jsdom DOM에서 구동해 부팅 → 개인화 복원(권한 필터) →
+탭 조작 → 검색 → 자동저장까지 검증한다.
+
+```bash
+cd scripts/frontend-e2e
+npm install
+npm test
+```
+
+### CI (GitHub Actions)
 
 빌드 + 부팅/로그인/CSRF/권한 필터링 스모크 테스트 워크플로우를 제공한다.
 Arena 에이전트 토큰은 `workflows` 쓰기 권한이 없어 자동 등록이 불가하므로
