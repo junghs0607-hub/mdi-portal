@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>도움말 - MDI Portal</title>
+    <link rel="stylesheet" href="/assets/css/app-page.css">
+</head>
+<body>
+<div class="page">
+    <header class="page-head">
+        <h1>도움말</h1>
+        <span class="badge user">사용자 매뉴얼</span>
+    </header>
+
+    <section class="card">
+        <h2 class="card-title">기본 사용법</h2>
+        <ul class="list">
+            <li><b>앱 열기</b><span>왼쪽 사이드바의 앱을 클릭하거나, 앱을 MDI 영역으로 드래그하세요.</span></li>
+            <li><b>탭 정렬</b><span>탭을 가로로 드래그하면 순서를 바꿀 수 있습니다.</span></li>
+            <li><b>개인화 저장</b><span>탭 구성/순서/사이드바 상태는 자동 저장되어 다음 로그인 때 복원됩니다.</span></li>
+            <li><b>사이드바 접기</b><span>앱 목록 상단의 ☰ 버튼으로 접고 펼칠 수 있습니다.</span></li>
+        </ul>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">키보드 단축키</h2>
+        <div class="tbl-wrap">
+            <table class="tbl">
+                <thead><tr><th>기능</th><th>단축키</th></tr></thead>
+                <tbody>
+                <tr><td>다음 탭으로 이동</td><td><span class="kbd">Ctrl</span> + <span class="kbd">Tab</span></td></tr>
+                <tr><td>이전 탭으로 이동</td><td><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">Tab</span></td></tr>
+                <tr><td>현재 탭 닫기</td><td><span class="kbd">Alt</span> + <span class="kbd">W</span></td></tr>
+                <tr><td>탭에서 마우스 휠 클릭</td><td>해당 탭 닫기</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">자주 묻는 질문</h2>
+        <details class="faq">
+            <summary>탭을 닫아도 다음 로그인 때 다시 생겨요. 어떻게 지우나요?</summary>
+            <p>탭을 모두 닫은 상태에서 몇 초(자동 저장 주기)만 기다린 뒤 로그아웃하면 '빈 레이아웃'이 저장됩니다.
+                페이지를 즉시 닫아도 종료 직전 변경사항은 자동 전송됩니다.</p>
+        </details>
+        <details class="faq">
+            <summary>일부 앱이 사이드바에 보이지 않아요.</summary>
+            <p>앱은 계정 역할(ADMIN/USER)에 따라 노출됩니다. 관리자 전용 앱은 ADMIN 계정으로 로그인해야 보입니다.</p>
+        </details>
+        <details class="faq">
+            <summary>앱 화면에 "로드 실패"가 표시돼요.</summary>
+            <p>해당 앱 페이지가 일시적으로 응답하지 않는 경우입니다. "다시 시도" 버튼으로 재시도하거나,
+                계속 실패하면 관리자에게 문의하세요.</p>
+        </details>
+        <details class="faq">
+            <summary>다른 브라우저에서도 레이아웃이 유지되나요?</summary>
+            <p>네. 레이아웃은 브라우저가 아니라 서버(계정별 설정)에 저장되므로 어느 기기에서 로그인해도 동일하게 복원됩니다.</p>
+        </details>
+    </section>
+</div>
+</body>
+</html>

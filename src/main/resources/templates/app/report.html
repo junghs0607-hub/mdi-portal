@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>리포트 - MDI Portal</title>
+    <link rel="stylesheet" href="/assets/css/app-page.css">
+</head>
+<body>
+<div class="page">
+    <header class="page-head">
+        <h1>리포트</h1>
+        <span class="badge user">2026년 8월</span>
+    </header>
+
+    <section class="grid cols-4">
+        <div class="card stat"><div class="num">12,480</div><div class="lbl">총 방문 (PV)</div></div>
+        <div class="card stat"><div class="num">3,204</div><div class="lbl">처리 건수</div></div>
+        <div class="card stat"><div class="num">156</div><div class="lbl">활성 사용자</div></div>
+        <div class="card stat"><div class="num">82<small style="font-size:13px;color:var(--t3)">ms</small></div><div class="lbl">평균 응답</div></div>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">월별 방문 추이</h2>
+        <div id="monthly-chart"></div>
+    </section>
+
+    <section class="grid cols-2">
+        <div class="card">
+            <h2 class="card-title">앱별 사용 점유율</h2>
+            <div class="donut-wrap">
+                <div class="donut" id="usage-donut"></div>
+                <div class="legend" id="usage-legend"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2 class="card-title">최근 이벤트</h2>
+            <div class="tbl-wrap">
+                <table class="tbl">
+                    <thead><tr><th>시각</th><th>이벤트</th><th>상태</th></tr></thead>
+                    <tbody id="events-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+<script type="module" src="/assets/js/pages/report.js"></script>
+</body>
+</html>

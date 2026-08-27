@@ -73,6 +73,27 @@ jobs:
             http://localhost:8080/api/personalization)
           [ "$code" = "200" ] || { echo "expected 200 for PUT with CSRF, got $code"; kill $APP_PID; exit 1; }
 
+          # 내부 앱 페이지 렌더 확인 (iframe 안에 로드되는 실제 콘텐츠)
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/home | grep -q '안녕하세요' \
+            || { echo "/home page broken"; kill $APP_PID; exit 1; }
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/board | grep -q '게시판' \
+            || { echo "/board page broken"; kill $APP_PID; exit 1; }
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/admin/users | grep -q '사용자 관리' \
+            || { echo "/admin/users page broken"; kill $APP_PID; exit 1; }
+
+          # 마이페이지 프로필 수정 (CSRF 필수)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cj.txt \
+            -X PUT -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $CSRF" \
+            --data '{"displayName":"포털관리자","email":"admin@portal.com"}' \
+            http://localhost:8080/api/me)
+          [ "$code" = "200" ] || { echo "expected 200 for PUT /api/me, got $code"; kill $APP_PID; exit 1; }
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/api/me | grep -q '포털관리자' \
+            || { echo "/api/me readback failed"; kill $APP_PID; exit 1; }
+
+          # 관리자 - 사용자 목록 API
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/api/admin/users | grep -q 'user1' \
+            || { echo "/api/admin/users failed"; kill $APP_PID; exit 1; }
+
           # 저장된 개인화 재조회
           curl -s -b /tmp/srv/cj.txt http://localhost:8080/api/personalization | grep -q 'sidebarCollapsed' \
             || { echo "/api/personalization readback failed"; kill $APP_PID; exit 1; }
@@ -94,6 +115,15 @@ jobs:
           if echo "$APPS" | grep -q 'app_user'; then
             echo "ROLE filtering broken: user1 sees ADMIN-only app_user"; kill $APP_PID; exit 1
           fi
+
+          # USER는 관리자 영역 접근 불가 (페이지 + API)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cu.txt http://localhost:8080/admin/users)
+          [ "$code" = "403" ] || { echo "expected 403 for user1 /admin/users, got $code"; kill $APP_PID; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cu.txt http://localhost:8080/api/admin/users)
+          [ "$code" = "403" ] || { echo "expected 403 for user1 /api/admin/users, got $code"; kill $APP_PID; exit 1; }
+          # USER는 일반 내부 페이지 접근 가능
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cu.txt http://localhost:8080/mypage)
+          [ "$code" = "200" ] || { echo "expected 200 for user1 /mypage, got $code"; kill $APP_PID; exit 1; }
 
           echo "SMOKE TEST PASSED"
           kill $APP_PID

@@ -14,18 +14,27 @@ export async function loadPersonal() {
 
 /**
  * 저장된 개인화 복원.
- * @param apps 현재 사용자가 접근 가능한 앱 목록 (역할 변경 시 권한 없는 탭 제거)
+ * 탭의 이름/URL/아이콘은 항상 현재 앱 목록 기준으로 최신화하고 (앱 URL 변경 반영),
+ * 현재 사용자가 접근할 수 없는 앱의 탭은 제거한다.
+ * @param cfg   저장된 개인화 설정
+ * @param apps  현재 사용자가 접근 가능한 앱 목록
  */
 export async function restorePersonal(cfg, apps = []) {
   if (!cfg || !Object.keys(cfg).length) return;
   const { tabs: saved = [], activeTabId, ui = {} } = cfg;
-  const allowed = new Set(apps.map(a => a.appId));
+  const byId = new Map(apps.map(a => [a.appId, a]));
 
   const tabs = (Array.isArray(saved) ? saved : [])
+    .filter(t => byId.has(t.appId))
     .sort((a,b)=>(a.order??0)-(b.order??0))
-    .map(t=>({ tabId:t.tabId, appId:t.appId, appName:t.appName,
-                appUrl:t.appUrl, appType:t.appType||'iframe', appIcon:t.appIcon||'grid' }))
-    .filter(t => allowed.size === 0 || allowed.has(t.appId));   // 권한 없는 앱 탭 제거
+    .map(t => {
+      const a = byId.get(t.appId);
+      return {
+        tabId: t.tabId || `tab_${a.appId}`,
+        appId: a.appId, appName: a.appName, appUrl: a.appUrl,
+        appType: a.appType || 'iframe', appIcon: a.appIcon || 'grid',
+      };
+    });
 
   store.set({
     tabs,

@@ -53,6 +53,11 @@ public class SecurityConfig {
                     new AntPathRequestMatcher("/api/auth/**"),
                     new AntPathRequestMatcher("/api/health")
                 ).permitAll()
+                // 관리자 전용 영역 (사용자 관리 페이지/API)
+                .requestMatchers(
+                    new AntPathRequestMatcher("/admin/**"),
+                    new AntPathRequestMatcher("/api/admin/**")
+                ).hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form

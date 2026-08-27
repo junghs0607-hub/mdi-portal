@@ -29,9 +29,10 @@ const SAVED = {
   success: true,
   data: {
     tabs: [
-      { tabId: 'tab_home_1',  appId: 'app_home',  appName: '홈',     appUrl: '/home',          appType: 'iframe', appIcon: 'home', order: 0 },
+      // appUrl이 레거시(오래된) 값 → 복원 시 현재 앱 목록 메타데이터로 최신화되어야 함
+      { tabId: 'tab_home_1',  appId: 'app_home',  appName: '홈(옛이름)', appUrl: '/home-legacy',   appType: 'iframe', appIcon: 'home', order: 0 },
       { tabId: 'tab_user_9',  appId: 'app_user',  appName: '사용자관리', appUrl: '/admin/users.jsp', appType: 'jsp', appIcon: 'users', order: 1 }, // 권한 없음 → 제거 대상
-      { tabId: 'tab_board_3', appId: 'app_board', appName: '게시판', appUrl: '/board.jsp',     appType: 'jsp',    appIcon: 'list', order: 2 },
+      { tabId: 'tab_board_3', appId: 'app_board', appName: '게시판',   appUrl: '/board.jsp',     appType: 'jsp',    appIcon: 'list', order: 2 },
     ],
     activeTabId: 'tab_user_9',   // 제거될 탭 → 첫 탭으로 보정되어야 함
     ui: { sidebarCollapsed: true },
@@ -83,6 +84,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(!document.getElementById('mdi-empty-state').classList.contains('show'), 'empty state 숨김');
   const lbls = document.querySelectorAll('#mdi-tabs-container .tab-lbl');
   ok(lbls.length === 2 && lbls[0].textContent === '홈' && lbls[1].textContent === '게시판', '탭 순서 보존');
+  const homeIfr = document.querySelector('#mdi-frames-container .frame-wrap[data-tab-id="tab_home_1"] iframe');
+  ok(homeIfr?.getAttribute('src') === '/home', `탭 메타데이터 최신화 (레거시 URL → 현재 앱 URL, 실제 ${homeIfr?.getAttribute('src')})`);
+  ok(lbls[0].textContent === '홈', '레거시 탭 이름도 현재 이름으로 갱신');
 
   console.log('— 탭 조작 —');
   items[1].dispatchEvent(new window.Event('click', { bubbles: true }));
@@ -126,6 +130,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(document.querySelectorAll('#mdi-tabs-container .tab').length === 0, '모든 탭 닫기');
   ok(document.getElementById('mdi-empty-state').classList.contains('show'), 'empty state 표시');
   ok(document.querySelectorAll('#mdi-frames-container .frame-wrap').length === 0, '프레임 정리');
+
+  console.log('— 부모 브리지 (내부 앱 페이지 → 포털) —');
+  ok(typeof window.__portal?.openApp === 'function' && typeof window.__portal?.refreshUser === 'function', 'window.__portal 노출');
+  window.__portal.openApp('app_service');
+  await sleep(20);
+  ok(document.querySelectorAll('#mdi-tabs-container .tab').length === 1, 'openApp으로 탭 열림');
+  ok(document.querySelector('.tab.active .tab-lbl')?.textContent === '서비스', '열린 탭 활성');
+  ok(window.__portal.openApp('app_user') === false, '권한 없는/없는 앱 openApp은 false');
 
   console.log(`\n결과: ${passed} 통과 / ${failed} 실패`);
   fs.rmSync(BUNDLE, { force: true });

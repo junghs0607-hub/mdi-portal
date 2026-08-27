@@ -134,3 +134,41 @@ index.html ── module app.js boot() ──▶ GET /api/me, /api/apps, /api/pe
 - **한계**: 샌드박스에서 Maven Central 접속이 차단되고 Arena GitHub 앱에 `workflows` 쓰기 권한이 없어 빌드/구동 자동 검증(CI) 등록 불가 → 스모크 테스트 워크플로우를 `scripts/ci-workflow.example.yml`로 제공. `.github/workflows/ci.yml`로 복사해 push하면 빌드 + 로그인/CSRF/권한 필터링 자동 검증됨
 - 시드 앱 URL(`/board.jsp` 등)은 여전히 존재하지 않는 경로 → 이제 iframe 안에 404 대신 "로드 실패 + 다시 시도" UI가 표시됨 (실제 콘텐츠 앱 등록은 다음 과제)
 
+---
+
+## 8. 실제 콘텐츠 앱 페이지 구현 (2026-08-27, 2차 작업)
+
+시드 앱 7개의 죽은 URL에 실제 페이지를 연결했다.
+
+### 내부 페이지 (templates/app/*.html + assets/js/pages/*.js)
+| 앱 | 경로 | 구현 |
+|---|---|---|
+| 홈 | `/home` | 환영 배너(서버 렌더 사용자명/역할), 통계 카드, 바로가기 그리드(클릭 → 포털 탭 열기), 최근 공지 |
+| 서비스 | `/service` | 헬스체크(응답시간 측정) + 앱 카탈로그 테이블 |
+| 게시판 | `/board` | 공지 목록/검색/상세 보기 (데모 데이터, 클라이언트 필터) |
+| 리포트 | `/report` | KPI 카드 + CSS 바 차트 + conic-gradient 도넛 + 이벤트 테이블 (라이브러리 0) |
+| 사용자관리 | `/admin/users` | ADMIN 전용 사용자 테이블 — 역할/활성/이름/이메일 수정 (자기 계정 보호 잠금) |
+| 마이페이지 | `/mypage` | 이름/이메일 수정 → 저장 시 포털 TNB 즉시 갱신 |
+| 도움말 | `/help` | 사용법/단축키/FAQ (JS 없음, details/summary) |
+
+### 신규 백엔드 API
+- `PUT /api/me` — 프로필 수정(이름/이메일만. 역할 자기 변경 불가)
+- `GET /api/admin/users`, `PUT /api/admin/users/{userId}` — 컨트롤러 내 권한 재검사 + SecurityConfig에서 `/admin/**`, `/api/admin/**` hasRole(ADMIN)
+- 자기 자신의 역할/활성화 변경 금지(관리자 접근 상실 방지), 비밀번호 등 민감 필드 응답 제외
+- `UserRepository`: 활성 무관 조회(`findAnyByUserId`), `updateProfile`/`updateAccount` 분리, `findAll`이 비활성 사용자도 반환하도록 수정(비활성화 시 재활성 불가 결함 해결)
+
+### 부모↔iframe 브리지
+- `app.js`가 `window.__portal = { openApp, refreshUser }` 노출. 내부 페이지는 `portal-bridge.js`로 안전하게 호출(단독 접근/크로스 오리진 시 no-op)
+- 홈 바로가기 → 포털 탭 열기, 마이페이지 저장 → TNB 사용자명 갱신
+
+### 레거시 URL 마이그레이션
+- 시드 URL을 실제 경로로 변경(`/board.jsp`→`/board` 등) + 기존 DB는 기동 시 기본값 그대로인 행만 자동 갱신
+- `app_type` `jsp`→`iframe` 통일, 동봉 `portal.db`의 앱 URL·개인화 탭 메타데이터 직접 마이그레이션
+- `restorePersonal`이 탭의 이름/URL/아이콘을 항상 현재 앱 목록 기준으로 최신화 (저장 시점 이후 앱 정보가 바뀌어도 자동 반영)
+
+### 검증
+- 프론트 E2E **28/28 통과** (신규: 탭 메타데이터 최신화, 레거시 이름 갱신, `window.__portal` 노출/openApp 동작/권한 없는 앱 false 반환)
+- Java 전 파일 java-parser 재검증 통과, JS 16파일 node --check 통과
+- 템플릿→에셋 참조 정합 13/13, CI YAML 파싱 검증
+- CI 스모크에 내부 페이지 3종 렌더, `PUT /api/me`, `/api/admin/users`, USER의 /admin 403·/mypage 200 검증 추가
+

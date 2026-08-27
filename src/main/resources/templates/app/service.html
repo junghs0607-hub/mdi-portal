@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>서비스 - MDI Portal</title>
+    <link rel="stylesheet" href="/assets/css/app-page.css">
+</head>
+<body>
+<div class="page">
+    <header class="page-head">
+        <h1>서비스</h1>
+        <span class="badge ok" id="svc-badge">상태 확인 중</span>
+    </header>
+
+    <section class="card">
+        <h2 class="card-title">서비스 상태</h2>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <button type="button" class="btn" id="btn-health">헬스체크 실행</button>
+            <span class="page-sub" id="health-result">아직 실행 전입니다.</span>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">앱 카탈로그</h2>
+        <div class="tbl-wrap">
+            <table class="tbl">
+                <thead><tr><th>앱</th><th>설명</th><th>경로</th><th style="width:70px">유형</th><th style="width:70px">상태</th></tr></thead>
+                <tbody id="svc-body">
+                <tr><td colspan="5" class="empty">불러오는 중...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+<script type="module" src="/assets/js/pages/service.js"></script>
+</body>
+</html>

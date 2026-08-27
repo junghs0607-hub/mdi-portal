@@ -99,13 +99,13 @@ public class DatabaseConfig {
         if (ac == null || ac == 0) {
             // {app_id, app_name, app_url, app_icon, app_type, description, sort_order, roles}
             Object[][] apps = {
-                {"app_home",    "홈",        "/home",            "home",        "iframe","홈 대시보드",    1, "ALL"},
-                {"app_service", "서비스",     "/service",         "settings",    "iframe","서비스 관리",    2, "ALL"},
-                {"app_board",   "게시판",     "/board.jsp",       "list",        "jsp",   "공지사항 게시판", 3, "ALL"},
-                {"app_report",  "리포트",     "/report.jsp",      "bar-chart",   "jsp",   "통계 리포트",    4, "ALL"},
-                {"app_user",    "사용자관리",  "/admin/users.jsp", "users",       "jsp",   "사용자 관리",    5, "ADMIN"},
-                {"app_mypage",  "마이페이지",  "/mypage.jsp",      "user",        "jsp",   "내 정보 관리",   6, "ALL"},
-                {"app_help",    "도움말",     "/help.jsp",        "help-circle", "jsp",   "사용자 매뉴얼",  7, "ALL"},
+                {"app_home",    "홈",        "/home",        "home",        "iframe","홈 대시보드",    1, "ALL"},
+                {"app_service", "서비스",     "/service",     "settings",    "iframe","서비스 관리",    2, "ALL"},
+                {"app_board",   "게시판",     "/board",       "list",        "iframe","공지사항 게시판", 3, "ALL"},
+                {"app_report",  "리포트",     "/report",      "bar-chart",   "iframe","통계 리포트",    4, "ALL"},
+                {"app_user",    "사용자관리",  "/admin/users", "users",       "iframe","사용자 관리",    5, "ADMIN"},
+                {"app_mypage",  "마이페이지",  "/mypage",      "user",        "iframe","내 정보 관리",   6, "ALL"},
+                {"app_help",    "도움말",     "/help",        "help-circle", "iframe","사용자 매뉴얼",  7, "ALL"},
             };
             for (Object[] a : apps) {
                 jdbc.update(
@@ -113,6 +113,13 @@ public class DatabaseConfig {
                     "VALUES (?,?,?,?,?,?,?,1,?)", a);
             }
             log.info("Default apps seeded");
+        } else {
+            // 레거시 .jsp URL → 실제 페이지 경로 동기화 (기본값 그대로인 경우만, 사용자 커스텀은 유지)
+            jdbc.update("UPDATE apps SET app_url='/board'       WHERE app_id='app_board'  AND app_url='/board.jsp'");
+            jdbc.update("UPDATE apps SET app_url='/report'      WHERE app_id='app_report' AND app_url='/report.jsp'");
+            jdbc.update("UPDATE apps SET app_url='/admin/users' WHERE app_id='app_user'   AND app_url='/admin/users.jsp'");
+            jdbc.update("UPDATE apps SET app_url='/mypage'      WHERE app_id='app_mypage' AND app_url='/mypage.jsp'");
+            jdbc.update("UPDATE apps SET app_url='/help'        WHERE app_id='app_help'   AND app_url='/help.jsp'");
         }
     }
 

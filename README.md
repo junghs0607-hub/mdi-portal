@@ -31,15 +31,36 @@ User:  user1 / user123
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | 다음/이전 탭 이동 |
 | `Alt+W` | 현재 탭 닫기 (`Ctrl+W`는 브라우저 예약키라 사용 불가) |
 
+## 내부 앱 페이지
+
+MDI 탭은 같은 서버의 페이지를 iframe으로 로드한다. 모두 인증이 필요하며,
+`/admin/**`(사용자 관리)은 ADMIN 역할 전용이다.
+
+| 앱 | 경로 | 설명 |
+|---|---|---|
+| 홈 | `/home` | 대시보드(환영/통계/바로가기). 바로가기 클릭 시 포털 탭으로 열림 |
+| 서비스 | `/service` | 헬스체크 + 앱 카탈로그 |
+| 게시판 | `/board` | 공지사항 목록/검색/상세 |
+| 리포트 | `/report` | KPI + 월별 바 차트 + 점유율 도넛 (외부 라이브러리 없음) |
+| 사용자관리 | `/admin/users` | ADMIN 전용. 사용자 역할/활성/정보 수정 |
+| 마이페이지 | `/mypage` | 내 정보(이름/이메일) 수정. 저장 시 포털 상단 이름 즉시 반영 |
+| 도움말 | `/help` | 사용법/단축키/FAQ |
+
+내부 페이지 → 포털 통신은 같은 출처 브리지(`window.__portal.openApp/refreshUser`,
+`assets/js/pages/portal-bridge.js`)로 연결된다.
+
 ## API
 
 ```
 GET  /api/me
+PUT  /api/me                       이름/이메일 수정 (X-XSRF-TOKEN 필요)
 GET  /api/apps
 GET  /api/personalization
-PUT  /api/personalization     (X-XSRF-TOKEN 헤더 필요 - 쿠키에서 읽어 전송)
+PUT  /api/personalization          (X-XSRF-TOKEN 헤더 필요 - 쿠키에서 읽어 전송)
 POST /api/auth/login
-POST /api/auth/logout         (X-XSRF-TOKEN 헤더 필요)
+POST /api/auth/logout              (X-XSRF-TOKEN 헤더 필요)
+GET  /api/admin/users              ADMIN 전용
+PUT  /api/admin/users/{userId}     ADMIN 전용 (자기 역할/활성 변경은 금지)
 ```
 
 CSRF 토큰은 모든 응답의 `XSRF-TOKEN` 쿠키로 발급되며, 프론트의 `api.js`가 자동으로

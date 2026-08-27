@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>홈 - MDI Portal</title>
+    <link rel="stylesheet" href="/assets/css/app-page.css">
+</head>
+<body>
+<div class="page">
+    <header class="page-head">
+        <h1>홈</h1>
+        <span class="badge" th:classappend="${role == 'ADMIN'} ? 'admin' : 'user'"
+              th:text="${role == 'ADMIN'} ? 'ADMIN' : 'USER'">USER</span>
+    </header>
+
+    <section class="card">
+        <div style="font-size:17px;font-weight:700">
+            <span th:text="${displayName}">사용자</span>님, 안녕하세요 👋
+        </div>
+        <p class="page-sub" style="margin-top:4px">
+            오늘도 좋은 하루 되세요. 아래 바로가기로 바로 업무를 시작해보세요.
+        </p>
+    </section>
+
+    <section class="grid cols-3">
+        <div class="card stat">
+            <div class="num" id="stat-apps">-</div>
+            <div class="lbl">사용 가능한 앱</div>
+        </div>
+        <div class="card stat">
+            <div class="num" th:text="${role}">USER</div>
+            <div class="lbl">내 역할</div>
+        </div>
+        <div class="card stat">
+            <div class="num" id="stat-time">-</div>
+            <div class="lbl">현재 시각</div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">바로가기</h2>
+        <div class="quick" id="quick">
+            <div class="empty" style="grid-column:1/-1;padding:16px">앱 목록을 불러오는 중...</div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">최근 공지</h2>
+        <ul class="list">
+            <li><b>[안내] 탭 단축키 추가</b><span>Alt+W로 현재 탭을 닫을 수 있습니다. (2026-08-27)</span></li>
+            <li><b>[보안] 비밀번호 저장 방식 개선</b><span>평문 저장을 bcrypt 해시로 전환했습니다. (2026-08-27)</span></li>
+            <li><b>[안내] 개인화 자동 저장</b><span>탭 배치·순서는 자동으로 저장되어 다음 로그인 때 복원됩니다.</span></li>
+        </ul>
+    </section>
+</div>
+<script type="module" src="/assets/js/pages/home.js"></script>
+</body>
+</html>

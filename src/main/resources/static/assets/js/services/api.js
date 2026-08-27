@@ -41,6 +41,12 @@ export const api = {
   getPersonal:     ()      => req('/personalization'),
   savePersonal:    (body)  => req('/personalization', { method:'PUT', body: JSON.stringify(body) }),
   logout:          ()      => req('/auth/logout', { method:'POST' }),
+  health:          ()      => req('/health'),
+  // 마이페이지
+  saveMe:          (body)  => req('/me', { method:'PUT', body: JSON.stringify(body) }),
+  // 관리자 - 사용자 관리
+  adminUsers:      ()      => req('/admin/users'),
+  saveAdminUser:   (id, b) => req(`/admin/users/${encodeURIComponent(id)}`, { method:'PUT', body: JSON.stringify(b) }),
 };
 
 export { BASE as API_BASE };

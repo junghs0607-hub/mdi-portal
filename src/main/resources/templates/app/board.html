@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>게시판 - MDI Portal</title>
+    <link rel="stylesheet" href="/assets/css/app-page.css">
+</head>
+<body>
+<div class="page">
+    <header class="page-head">
+        <h1>게시판</h1>
+        <span class="badge user">공지사항</span>
+    </header>
+
+    <section class="card">
+        <div class="search-row">
+            <input type="text" id="board-search" placeholder="제목 검색..." autocomplete="off">
+        </div>
+        <div class="tbl-wrap">
+            <table class="tbl">
+                <thead>
+                <tr><th style="width:52px">번호</th><th>제목</th><th style="width:90px">분류</th>
+                    <th style="width:90px">작성자</th><th style="width:100px">등록일</th><th style="width:64px">조회</th></tr>
+                </thead>
+                <tbody id="board-body"></tbody>
+            </table>
+        </div>
+        <div class="empty" id="board-empty" style="display:none">검색 결과가 없습니다.</div>
+    </section>
+
+    <section class="card" id="board-detail" style="display:none">
+        <button type="button" class="btn ghost sm" id="board-back" style="margin-bottom:12px">← 목록으로</button>
+        <h2 id="detail-title" style="font-size:17px;margin-bottom:6px"></h2>
+        <p class="page-sub" id="detail-meta" style="margin-bottom:14px"></p>
+        <div id="detail-body" class="page-sub" style="line-height:1.8;white-space:pre-line"></div>
+    </section>
+</div>
+<script type="module" src="/assets/js/pages/board.js"></script>
+</body>
+</html>
