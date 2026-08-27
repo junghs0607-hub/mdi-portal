@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build
+        run: mvn -B -ntp package
+
+      - name: Smoke test (boot + login + CSRF + API)
+        run: |
+          set -e
+          mkdir -p /tmp/srv
+          java -jar target/mdi-portal-*.jar \
+            --portal.db.path=/tmp/srv/portal.db \
+            --spring.thymeleaf.cache=true \
+            --logging.level.root=WARN \
+            --logging.level.com.portal=WARN > /tmp/srv/app.log 2>&1 &
+          APP_PID=$!
+
+          # 기동 대기
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:8080/api/health; then break; fi
+            sleep 1
+          done
+          curl -sf http://localhost:8080/api/health | grep -q '"success":true' || { echo "health check failed"; cat /tmp/srv/app.log; kill $APP_PID; exit 1; }
+
+          # 로그인 전 보호 확인
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/me)
+          [ "$code" = "401" ] || { echo "expected 401 for /api/me before login, got $code"; kill $APP_PID; exit 1; }
+
+          # 로그인 (폼 POST) → 세션 쿠키 + XSRF-TOKEN 쿠키 확보
+          rm -f /tmp/srv/cj.txt
+          curl -s -c /tmp/srv/cj.txt -o /dev/null http://localhost:8080/login
+          curl -s -b /tmp/srv/cj.txt -c /tmp/srv/cj.txt \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data 'username=admin&password=admin123' \
+            http://localhost:8080/api/auth/login | grep -q '"success":true' \
+            || { echo "login failed"; cat /tmp/srv/app.log; kill $APP_PID; exit 1; }
+
+          CSRF=$(grep XSRF-TOKEN /tmp/srv/cj.txt | awk '{print $NF}' | tail -1)
+          echo "CSRF token acquired: ${CSRF:0:8}..."
+
+          # 인증 API
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/api/me | grep -q '"username":"admin"' \
+            || { echo "/api/me failed"; kill $APP_PID; exit 1; }
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/api/apps | grep -q 'app_home' \
+            || { echo "/api/apps failed"; kill $APP_PID; exit 1; }
+
+          # CSRF 없는 PUT은 거부되어야 함
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cj.txt \
+            -X PUT -H 'Content-Type: application/json' \
+            --data '{"tabs":[]}' http://localhost:8080/api/personalization)
+          [ "$code" = "403" ] || { echo "expected 403 for PUT without CSRF, got $code"; kill $APP_PID; exit 1; }
+
+          # CSRF 헤더와 함께 PUT은 성공해야 함
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cj.txt \
+            -X PUT -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $CSRF" \
+            --data '{"tabs":[],"activeTabId":null,"ui":{"sidebarCollapsed":false}}' \
+            http://localhost:8080/api/personalization)
+          [ "$code" = "200" ] || { echo "expected 200 for PUT with CSRF, got $code"; kill $APP_PID; exit 1; }
+
+          # 내부 앱 페이지 렌더 확인 (iframe 안에 로드되는 실제 콘텐츠)
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/home | grep -q '안녕하세요' \
+            || { echo "/home page broken"; kill $APP_PID; exit 1; }
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/board | grep -q '게시판' \
+            || { echo "/board page broken"; kill $APP_PID; exit 1; }
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/admin/users | grep -q '사용자 관리' \
+            || { echo "/admin/users page broken"; kill $APP_PID; exit 1; }
+
+          # 마이페이지 프로필 수정 (CSRF 필수)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cj.txt \
+            -X PUT -H 'Content-Type: application/json' -H "X-XSRF-TOKEN: $CSRF" \
+            --data '{"displayName":"포털관리자","email":"admin@portal.com"}' \
+            http://localhost:8080/api/me)
+          [ "$code" = "200" ] || { echo "expected 200 for PUT /api/me, got $code"; kill $APP_PID; exit 1; }
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/api/me | grep -q '포털관리자' \
+            || { echo "/api/me readback failed"; kill $APP_PID; exit 1; }
+
+          # 관리자 - 사용자 목록 API
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/api/admin/users | grep -q 'user1' \
+            || { echo "/api/admin/users failed"; kill $APP_PID; exit 1; }
+
+          # 저장된 개인화 재조회
+          curl -s -b /tmp/srv/cj.txt http://localhost:8080/api/personalization | grep -q 'sidebarCollapsed' \
+            || { echo "/api/personalization readback failed"; kill $APP_PID; exit 1; }
+
+          # 잘못된 비밀번호 → 401
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cj.txt -c /tmp/srv/cj.txt \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data 'username=admin&password=wrong' \
+            http://localhost:8080/api/auth/login)
+          [ "$code" = "401" ] || { echo "expected 401 for bad password, got $code"; kill $APP_PID; exit 1; }
+
+          # USER 역할은 ADMIN 전용 앱(app_user) 미노출 확인
+          rm -f /tmp/srv/cu.txt
+          curl -s -c /tmp/srv/cu.txt -o /dev/null http://localhost:8080/login
+          curl -s -b /tmp/srv/cu.txt -c /tmp/srv/cu.txt \
+            --data 'username=user1&password=user123' http://localhost:8080/api/auth/login > /dev/null
+          APPS=$(curl -s -b /tmp/srv/cu.txt http://localhost:8080/api/apps)
+          echo "$APPS" | grep -q 'app_home' || { echo "user1 apps missing app_home"; kill $APP_PID; exit 1; }
+          if echo "$APPS" | grep -q 'app_user'; then
+            echo "ROLE filtering broken: user1 sees ADMIN-only app_user"; kill $APP_PID; exit 1
+          fi
+
+          # USER는 관리자 영역 접근 불가 (페이지 + API)
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cu.txt http://localhost:8080/admin/users)
+          [ "$code" = "403" ] || { echo "expected 403 for user1 /admin/users, got $code"; kill $APP_PID; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cu.txt http://localhost:8080/api/admin/users)
+          [ "$code" = "403" ] || { echo "expected 403 for user1 /api/admin/users, got $code"; kill $APP_PID; exit 1; }
+          # USER는 일반 내부 페이지 접근 가능
+          code=$(curl -s -o /dev/null -w '%{http_code}' -b /tmp/srv/cu.txt http://localhost:8080/mypage)
+          [ "$code" = "200" ] || { echo "expected 200 for user1 /mypage, got $code"; kill $APP_PID; exit 1; }
+
+          echo "SMOKE TEST PASSED"
+          kill $APP_PID
+        timeout: 300
