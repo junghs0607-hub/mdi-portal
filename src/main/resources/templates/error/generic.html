@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>오류 - MDI Portal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+     background:#f1f5f9;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.c{background:#fff;border-radius:12px;padding:48px 40px;box-shadow:0 10px 40px rgba(0,0,0,.12);
+   text-align:center;max-width:460px;width:100%;margin:20px}
+.n{font-size:72px;font-weight:800;color:#64748b;line-height:1;margin-bottom:16px}
+.t{font-size:22px;font-weight:600;color:#1e293b;margin-bottom:8px}
+.m{font-size:14px;color:#64748b;margin-bottom:32px}
+.eb{display:inline-block;padding:10px 28px;border-radius:6px;background:#2563eb;
+    color:#fff;text-decoration:none;font-size:14px;font-weight:500}
+</style></head>
+<body><div class="c">
+<div class="n" th:text="${status}?:''">오류</div>
+<div class="t">오류가 발생했습니다</div>
+<div class="m" th:text="${message}?:''"></div>
+<a href="/" class="eb">홈으로</a>
+</div></body>
+</html>

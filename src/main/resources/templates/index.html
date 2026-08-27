@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MDI Portal</title>
+    <link rel="stylesheet" th:href="@{/assets/css/portal.css}">
+</head>
+<body class="portal-body">
+<div id="portal-root">
+
+    <!-- TNB -->
+    <header id="tnb" class="tnb">
+        <div class="tnb-brand">
+            <span class="brand-icon">&#9636;</span>
+            <span class="brand-name">MDI Portal</span>
+        </div>
+        <div class="tnb-mdi-tabs" id="mdi-tab-bar">
+            <button class="tab-scroll-btn tab-scroll-left"  id="tab-scroll-left"  aria-label="왼쪽">&#8249;</button>
+            <div class="mdi-tabs-viewport" id="mdi-tabs-viewport">
+                <div class="mdi-tabs-container" id="mdi-tabs-container"></div>
+            </div>
+            <button class="tab-scroll-btn tab-scroll-right" id="tab-scroll-right" aria-label="오른쪽">&#8250;</button>
+        </div>
+        <div class="tnb-user">
+            <span class="user-display-name" id="user-display-name">로딩중...</span>
+            <button class="btn-logout" id="btn-logout" title="로그아웃">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <div class="portal-layout">
+        <!-- Sidebar -->
+        <aside id="app-list-panel" class="app-list-panel">
+            <div class="app-list-header">
+                <h3 class="app-list-title">앱 목록</h3>
+                <button class="btn-toggle-sidebar" id="btn-toggle-sidebar" aria-label="사이드바 토글">&#9776;</button>
+            </div>
+            <div class="app-list-search">
+                <input type="text" id="app-search" placeholder="앱 검색..." class="app-search-input" autocomplete="off">
+            </div>
+            <div class="app-list-body" id="app-list-body"></div>
+        </aside>
+
+        <!-- MDI 콘텐츠 -->
+        <main id="mdi-content-area" class="mdi-content-area">
+            <div class="mdi-frames-container" id="mdi-frames-container"></div>
+            <div class="mdi-empty-state" id="mdi-empty-state">
+                <div class="empty-state-content">
+                    <div class="empty-state-icon">
+                        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                            <rect x="3" y="3" width="7" height="7"/>
+                            <rect x="14" y="3" width="7" height="7"/>
+                            <rect x="14" y="14" width="7" height="7"/>
+                            <rect x="3" y="14" width="7" height="7"/>
+                        </svg>
+                    </div>
+                    <h2 class="empty-state-title">앱을 열어보세요</h2>
+                    <p class="empty-state-desc">왼쪽 앱 목록에서 클릭하거나 드래그하여 탭을 추가하세요.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="portal-footer">
+        <span>&copy; 2024 MDI Portal</span>
+        <span class="footer-status">
+            <span class="status-dot"></span>
+            <span>정상</span>
+        </span>
+    </footer>
+</div>
+
+<!-- Toast -->
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+<!-- Drag overlay -->
+<div id="drag-overlay" class="drag-overlay">
+    <div class="drag-overlay-content">
+        <div class="drag-overlay-icon">+</div>
+        <div class="drag-overlay-text">여기에 드롭하여 탭 추가</div>
+    </div>
+</div>
+
+<script>
+window.__PORTAL_CONFIG__ = {
+    maxTabs:    10,
+    debounceMs: 1000,
+    apiBase:    '/api'
+};
+</script>
+<script type="module" th:src="@{/assets/js/app.js}"></script>
+</body>
+</html>

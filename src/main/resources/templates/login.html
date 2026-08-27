@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로그인 - MDI Portal</title>
+    <link rel="stylesheet" th:href="@{/assets/css/portal.css}">
+</head>
+<body class="login-body">
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="login-logo">&#9636;</div>
+            <h1 class="login-title">MDI Portal</h1>
+            <p class="login-subtitle">개인화 멀티 화면 포털</p>
+        </div>
+        <form id="login-form" class="login-form">
+            <div class="form-group">
+                <label for="username" class="form-label">아이디</label>
+                <input type="text" id="username" name="username" class="form-input"
+                       placeholder="아이디" autocomplete="username" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="password" class="form-label">비밀번호</label>
+                <input type="password" id="password" name="password" class="form-input"
+                       placeholder="비밀번호" autocomplete="current-password" required>
+            </div>
+            <div id="login-error" class="login-error" style="display:none;"></div>
+            <button type="submit" class="btn-login" id="btn-login">
+                <span id="btn-text">로그인</span>
+                <span id="btn-spin" style="display:none;">처리중...</span>
+            </button>
+        </form>
+        <div style="margin-top:12px;font-size:12px;color:#94a3b8;text-align:center;">
+            admin / admin123 &nbsp;|&nbsp; user1 / user123
+        </div>
+        <div class="login-footer"><small>&copy; 2024 MDI Portal</small></div>
+    </div>
+</div>
+<script>
+(function () {
+    var form  = document.getElementById('login-form');
+    var errEl = document.getElementById('login-error');
+    var btn   = document.getElementById('btn-login');
+    var txt   = document.getElementById('btn-text');
+    var spin  = document.getElementById('btn-spin');
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        errEl.style.display = 'none';
+        btn.disabled = true;
+        txt.style.display = 'none';
+        spin.style.display = 'inline';
+
+        var params = new URLSearchParams();
+        params.append('username', document.getElementById('username').value.trim());
+        params.append('password', document.getElementById('password').value);
+
+        try {
+            var res  = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString(),
+                credentials: 'same-origin'
+            });
+            var data = await res.json().catch(function () {
+                return { success: false, message: 'Server error (' + res.status + ')' };
+            });
+
+            if (data && data.success) {
+                window.location.href = data.redirect || '/';
+            } else {
+                errEl.textContent    = (data && data.message) || '로그인에 실패했습니다.';
+                errEl.style.display  = 'block';
+            }
+        } catch (err) {
+            errEl.textContent   = '서버 연결 실패: ' + err.message;
+            errEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            txt.style.display  = 'inline';
+            spin.style.display = 'none';
+        }
+    });
+}());
+</script>
+</body>
+</html>

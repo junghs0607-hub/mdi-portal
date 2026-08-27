@@ -1,0 +1,51 @@
+// app.js
+import { store }                              from './store/store.js';
+import { api }                               from './services/api.js';
+import { loadPersonal, restorePersonal, watchPersonal } from './services/personalization.js';
+import { initTabs }                          from './mdi/tabs.js';
+import { initAppList }                       from './app-list/app-list.js';
+import { initTnb }                           from './layout/tnb.js';
+import { toast }                             from './layout/toast.js';
+
+async function boot() {
+  try {
+    // ① UI 초기화 (구독자 먼저 등록)
+    initTnb();
+    initTabs();
+    initAppList();
+
+    // ② 인증 확인
+    let meRes;
+    try { meRes = await api.me(); }
+    catch (e) {
+      if (e.status === 401) { location.replace('/login'); return; }
+      throw e;
+    }
+    if (!meRes?.success) { location.replace('/login'); return; }
+
+    // ③ 데이터 로드
+    const [appsRes, cfg] = await Promise.all([
+      api.apps().catch(() => null),
+      loadPersonal(),
+    ]);
+
+    // ④ 상태 설정
+    store.set({ user: meRes.data });
+    store.set({ apps: appsRes?.data || [] });
+
+    // ⑤ 개인화 복원
+    await restorePersonal(cfg);
+
+    // ⑥ 자동 저장
+    watchPersonal();
+
+    console.info('[Portal] Ready ✓', meRes.data?.displayName);
+  } catch (e) {
+    console.error('[Portal] boot failed:', e);
+    toast('포털 초기화 실패: ' + e.message, 'e', 0);
+  }
+}
+
+document.readyState === 'loading'
+  ? document.addEventListener('DOMContentLoaded', boot)
+  : boot();
