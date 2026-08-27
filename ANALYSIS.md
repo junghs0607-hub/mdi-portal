@@ -172,3 +172,27 @@ index.html ── module app.js boot() ──▶ GET /api/me, /api/apps, /api/pe
 - 템플릿→에셋 참조 정합 13/13, CI YAML 파싱 검증
 - CI 스모크에 내부 페이지 3종 렌더, `PUT /api/me`, `/api/admin/users`, USER의 /admin 403·/mypage 200 검증 추가
 
+---
+
+## 9. 컴파일 오류 수정: HttpSessionEventPublisher 임포트 (2026-08-28)
+
+사용자 로컬 빌드에서 발견된 오류:
+
+```
+cannot find symbol: class HttpSessionEventPublisher
+location: package jakarta.servlet.http
+```
+
+**원인**: SecurityConfig에서 `HttpSessionEventPublisher`를 잘못된 패키지(`jakarta.servlet.http`)로 임포트.
+정확한 위치는 **`org.springframework.security.web.session`** (spring-security-web). java-parser는 구문만
+검사하고 심볼을 해석하지 않아 로컬 검증에서 놓친 오류였다.
+
+**조치**:
+1. 임포트 수정 (`org.springframework.security.web.session.HttpSessionEventPublisher`) — Spring Security 6.2.0
+   실제 소스에서 클래스 위치/존재 확인
+2. **재발 방지**: `scripts/verify-imports.sh` 추가 — 프로젝트의 모든 외부 임포트(50개)를 pom 버전에
+   맞는 실제 의존성 소스(Spring Security 6.2.0 / Spring Framework 6.1.1 / Boot 3.2.0 / MyBatis 3.5.13 /
+   Jackson 2.15.3 / HikariCP 5.0.1, GitHub API)와 대조해 심볼 존재를 검증. **50/50 통과 확인**
+3. 교훈: 구문 검사(java-parser)는 심볼 오류를 잡지 못한다. javac+의존성 없는 환경에선 import 레벨
+   대조 검증이라도 수행해야 한다. (근본적으로는 CI 등록이 정답 — `scripts/ci-workflow.example.yml` 참조)
+

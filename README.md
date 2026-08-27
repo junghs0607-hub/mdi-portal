@@ -79,6 +79,14 @@ npm install
 npm test
 ```
 
+### 임포트 검증 (gh CLI 필요)
+
+Java 외부 임포트 50개를 pom 버전에 맞는 실제 의존성 소스와 대조 검증한다.
+
+```bash
+bash scripts/verify-imports.sh
+```
+
 ### CI (GitHub Actions)
 
 빌드 + 부팅/로그인/CSRF/권한 필터링 스모크 테스트 워크플로우를 제공한다.
