@@ -1,5 +1,5 @@
 // toast.js
-const wrap = document.getElementById('toasts');
+const wrap = document.getElementById('toast-container');
 export function toast(msg, type = 'i', ms = 3000) {
   if (!wrap) return;
   const el = document.createElement('div');

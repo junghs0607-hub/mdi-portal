@@ -1,20 +1,21 @@
 // tabs.js - 탭 & 프레임 통합
+// 주의: ID/클래스는 templates/index.html(신규 마크업) 기준으로 맞춤
 import { store }  from '../store/store.js';
 import { toast }  from '../layout/toast.js';
 import { icon }   from '../app-list/icons.js';
 
-const MAX    = window.__CFG__?.maxTabs || 10;
-const track  = document.getElementById('tabs-track');
-const vp     = document.getElementById('tabs-viewport');
-const btnL   = document.getElementById('tab-arrow-left');
-const btnR   = document.getElementById('tab-arrow-right');
-const frames = document.getElementById('frames-wrap');
-const empty  = document.getElementById('empty-state');
+const MAX    = window.__PORTAL_CONFIG__?.maxTabs || 10;
+const track  = document.getElementById('mdi-tabs-container');
+const vp     = document.getElementById('mdi-tabs-viewport');
+const btnL   = document.getElementById('tab-scroll-left');
+const btnR   = document.getElementById('tab-scroll-right');
+const frames = document.getElementById('mdi-frames-container');
+const empty  = document.getElementById('mdi-empty-state');
 
-// drop-shield 생성 (mdi-area 안에 추가)
+// drop-shield 생성 (mdi-content-area 안에 추가)
 const shield = document.createElement('div');
 shield.id = 'drop-shield';
-document.getElementById('mdi-area')?.appendChild(shield);
+document.getElementById('mdi-content-area')?.appendChild(shield);
 
 let scrollX = 0, dragSrcIdx = null;
 const cache = new Map();   // tabId -> frameEl
@@ -64,7 +65,12 @@ export function initTabs() {
   btnR?.addEventListener('click', () => scroll(+160));
   document.addEventListener('keydown', e => {
     if (e.ctrlKey && e.key==='Tab')  { e.preventDefault(); nav(e.shiftKey?-1:1); }
-    if (e.ctrlKey && e.key==='w')    { e.preventDefault(); const {activeTabId}=store.get(); if(activeTabId) closeTab(activeTabId); }
+    // Ctrl+W는 브라우저 예약키라 가로챌 수 없음 → Alt+W 사용
+    if (e.altKey && (e.key==='w' || e.key==='W')) {
+      e.preventDefault();
+      const { activeTabId } = store.get();
+      if (activeTabId) closeTab(activeTabId);
+    }
   });
   renderTabs();
 }
@@ -133,22 +139,43 @@ function mkFrame(t) {
 
   const loader = document.createElement('div');
   loader.className = 'frame-loader';
-  loader.innerHTML = `<div class="spinner"></div><p>${esc(t.appName)} 로딩 중...</p>`;
+  const spinnerHtml = () => `<div class="spinner"></div><p>${esc(t.appName)} 로딩 중...</p>`;
+  loader.innerHTML = spinnerHtml();
 
   const iframe = document.createElement('iframe');
   iframe.className = 'mdi-frame';
   iframe.title = t.appName;
   iframe.src   = t.appUrl;
   iframe.setAttribute('loading','lazy');
-  iframe.addEventListener('load',  () => loader.style.display = 'none');
-  iframe.addEventListener('error', () => {
-    loader.innerHTML = `<div style="text-align:center;color:#ef4444;padding:32px">
-      <div style="font-size:48px;margin-bottom:12px">⚠</div>
-      <div>${esc(t.appName)} 로드 실패</div>
-      <button onclick="this.parentElement.parentElement.querySelector('iframe').src+=''"
-        style="margin-top:12px;padding:8px 20px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer">
-        다시 시도</button></div>`;
+
+  const showError = (code) => {
+    loader.innerHTML =
+      `<div class="frame-error">` +
+        `<div class="frame-error-icon">&#x26A0;</div>` +
+        `<div class="frame-error-title">${esc(t.appName)} 로드 실패 <span>(${esc(code)})</span></div>` +
+        `<button type="button" class="frame-error-retry">다시 시도</button>` +
+      `</div>`;
+    loader.querySelector('.frame-error-retry')?.addEventListener('click', () => {
+      loader.innerHTML = spinnerHtml();
+      try { iframe.contentWindow.location.reload(); }
+      catch { iframe.src = t.appUrl; }
+    });
+  };
+
+  iframe.addEventListener('load', () => {
+    // 같은 출처일 때만 확인 가능: 에러 페이지면 <html data-portal-error="404"> 마커가 있음
+    let code = null;
+    try {
+      const doc = iframe.contentDocument;
+      code = doc?.documentElement?.getAttribute('data-portal-error')
+          || doc?.body?.getAttribute('data-portal-error')
+          || null;
+    } catch { /* 크로스 오리진 프레임: 내용 확인 불가 */ }
+    if (code) showError(code);
+    else loader.style.display = 'none';
   });
+  // 프레임 자체가 실패한 경우(네트워크 오류 등)
+  iframe.addEventListener('error', () => showError('ERR'));
 
   w.appendChild(loader);
   w.appendChild(iframe);

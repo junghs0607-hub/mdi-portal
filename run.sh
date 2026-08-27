@@ -3,7 +3,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 JAR=$(ls "$DIR"/target/mdi-portal-*.jar 2>/dev/null | grep -v sources | head -1)
 
 if [ -z "$JAR" ]; then
-    echo "[ERROR] JAR not found. Run: cd mdi-portal && bash scripts/fix3.sh"
+    echo "[ERROR] JAR not found. Run: ./scripts/install.sh"
     exit 1
 fi
 

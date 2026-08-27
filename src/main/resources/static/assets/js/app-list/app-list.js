@@ -4,10 +4,10 @@ import { openTab, showShield } from '../mdi/tabs.js';
 import { icon20 }            from './icons.js';
 import { toast }             from '../layout/toast.js';
 
-const listEl   = document.getElementById('app-list');
+const listEl   = document.getElementById('app-list-body');
 const searchEl = document.getElementById('app-search');
-const sideEl   = document.getElementById('sidebar');
-const toggleEl = document.getElementById('btn-sidebar-toggle');
+const sideEl   = document.getElementById('app-list-panel');
+const toggleEl = document.getElementById('btn-toggle-sidebar');
 const overlay  = document.getElementById('drag-overlay');
 
 let _app = null;   // 드래그 중인 앱
@@ -44,7 +44,7 @@ export function initAppList() {
   }
 
   // ── 드롭존: empty state ──
-  const emptyEl = document.getElementById('empty-state');
+  const emptyEl = document.getElementById('mdi-empty-state');
   if (emptyEl) {
     emptyEl.addEventListener('dragover',  e => { if(!_app) return; e.preventDefault(); e.dataTransfer.dropEffect='copy'; });
     emptyEl.addEventListener('drop', e => { if(!_app) return; e.preventDefault(); drop(e); });

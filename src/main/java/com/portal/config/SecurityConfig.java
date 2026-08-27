@@ -1,5 +1,6 @@
 package com.portal.config;
 
+import com.portal.filter.CsrfCookieFilter;
 import com.portal.service.CustomUserDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,9 +14,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSessionEventPublisher;
 
 @Configuration
 @EnableWebSecurity
@@ -30,11 +35,16 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+            // CSRF: /api/** 전면 해제 대신 쿠키(XSRF-TOKEN)+헤더(X-XSRF-TOKEN) 방식.
+            // 로그인 POST만 예외(로그인 전에는 토큰을 가질 수 없음).
             .csrf(csrf -> csrf
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                 .ignoringRequestMatchers(
-                    new AntPathRequestMatcher("/api/**")
+                    new AntPathRequestMatcher("/api/auth/login")
                 )
             )
+            .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     new AntPathRequestMatcher("/assets/**"),
@@ -65,10 +75,17 @@ public class SecurityConfig {
                 .deleteCookies("JSESSIONID")
                 .permitAll()
             )
+            // maximumSessions가 실제 동작하려면 세션 이벤트 퍼블리셔 필요
             .sessionManagement(s -> s.maximumSessions(5).maxSessionsPreventsLogin(false))
             .authenticationProvider(authProvider());
 
         return http.build();
+    }
+
+    /** 동시 세션 제한(maximumSessions) 동작에 필요한 리스너 */
+    @Bean
+    public HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
     }
 
     @Bean

@@ -8,10 +8,19 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import jakarta.annotation.PostConstruct;
 
+/**
+ * DB 스키마 생성 + 초기 시드 데이터.
+ * (과거 존재했던 DatabaseInitConfig과의 이중 초기화/시드 불일치 문제를 정리하며
+ *  이 클래스가 유일한 초기화 담당이 되었다.)
+ */
 @Configuration
 public class DatabaseConfig {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);
+
+    /** 데모 기본 계정 비밀번호(admin123/user123)의 bcrypt 해시 - DelegatingPasswordEncoder 형식 */
+    private static final String PW_ADMIN = "{bcrypt}$2a$10$/aQm1gvJhFvjemV05JIqWOa3/F0qtMhMGlQEjT2k29QcGJAXF5VFe";
+    private static final String PW_USER  = "{bcrypt}$2a$10$YleGBf7CE8jgba.zfprWQeHuFaKiquByS6ug8UeQVJDuwBwEcdkWq";
 
     private final JdbcTemplate jdbc;
 
@@ -74,34 +83,34 @@ public class DatabaseConfig {
         Integer uc = jdbc.queryForObject("SELECT COUNT(*) FROM users", Integer.class);
         if (uc == null || uc == 0) {
             jdbc.update("INSERT INTO users (user_id,username,password,role,display_name,email,enabled) VALUES(?,?,?,?,?,?,?)",
-                "usr_admin","admin","{noop}admin123","ADMIN","관리자","admin@portal.com",1);
+                "usr_admin","admin",PW_ADMIN,"ADMIN","관리자","admin@portal.com",1);
             jdbc.update("INSERT INTO users (user_id,username,password,role,display_name,email,enabled) VALUES(?,?,?,?,?,?,?)",
-                "usr_user1","user1","{noop}user123","USER","홍길동","user1@portal.com",1);
+                "usr_user1","user1",PW_USER,"USER","홍길동","user1@portal.com",1);
             jdbc.update("INSERT INTO users (user_id,username,password,role,display_name,email,enabled) VALUES(?,?,?,?,?,?,?)",
-                "usr_user2","user2","{noop}user123","USER","이순신","user2@portal.com",1);
+                "usr_user2","user2",PW_USER,"USER","이순신","user2@portal.com",1);
             log.info("Default users seeded");
         } else {
-            // 패스워드 prefix 보정
-            jdbc.update("UPDATE users SET password='{noop}admin123' WHERE username='admin' AND password NOT LIKE '{%'");
-            jdbc.update("UPDATE users SET password='{noop}user123'  WHERE username='user1' AND password NOT LIKE '{%'");
-            jdbc.update("UPDATE users SET password='{noop}user123'  WHERE username='user2' AND password NOT LIKE '{%'");
+            // 레거시 평문/{noop} 비밀번호를 bcrypt로 보정 (기존 설치본 마이그레이션)
+            jdbc.update("UPDATE users SET password=? WHERE username='admin' AND password IN ('admin123','{noop}admin123')", PW_ADMIN);
+            jdbc.update("UPDATE users SET password=? WHERE username IN('user1','user2') AND password IN ('user123','{noop}user123')", PW_USER);
         }
 
         Integer ac = jdbc.queryForObject("SELECT COUNT(*) FROM apps", Integer.class);
         if (ac == null || ac == 0) {
+            // {app_id, app_name, app_url, app_icon, app_type, description, sort_order, roles}
             Object[][] apps = {
-                {"app_home",    "홈",        "/home",            "home",        "iframe","홈 대시보드",   1},
-                {"app_service", "서비스",     "/service",         "settings",    "iframe","서비스 관리",   2},
-                {"app_board",   "게시판",     "/board.jsp",       "list",        "jsp",  "공지사항 게시판",3},
-                {"app_report",  "리포트",     "/report.jsp",      "bar-chart",   "jsp",  "통계 리포트",   4},
-                {"app_user",    "사용자관리",  "/admin/users.jsp", "users",       "jsp",  "사용자 관리",   5},
-                {"app_mypage",  "마이페이지",  "/mypage.jsp",      "user",        "jsp",  "내 정보 관리",  6},
-                {"app_help",    "도움말",     "/help.jsp",        "help-circle", "jsp",  "사용자 매뉴얼", 7},
+                {"app_home",    "홈",        "/home",            "home",        "iframe","홈 대시보드",    1, "ALL"},
+                {"app_service", "서비스",     "/service",         "settings",    "iframe","서비스 관리",    2, "ALL"},
+                {"app_board",   "게시판",     "/board.jsp",       "list",        "jsp",   "공지사항 게시판", 3, "ALL"},
+                {"app_report",  "리포트",     "/report.jsp",      "bar-chart",   "jsp",   "통계 리포트",    4, "ALL"},
+                {"app_user",    "사용자관리",  "/admin/users.jsp", "users",       "jsp",   "사용자 관리",    5, "ADMIN"},
+                {"app_mypage",  "마이페이지",  "/mypage.jsp",      "user",        "jsp",   "내 정보 관리",   6, "ALL"},
+                {"app_help",    "도움말",     "/help.jsp",        "help-circle", "jsp",   "사용자 매뉴얼",  7, "ALL"},
             };
             for (Object[] a : apps) {
                 jdbc.update(
                     "INSERT INTO apps (app_id,app_name,app_url,app_icon,app_type,description,sort_order,enabled,roles) " +
-                    "VALUES (?,?,?,?,?,?,?,1,'ALL')", a);
+                    "VALUES (?,?,?,?,?,?,?,1,?)", a);
             }
             log.info("Default apps seeded");
         }

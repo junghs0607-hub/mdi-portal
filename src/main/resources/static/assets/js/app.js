@@ -30,11 +30,12 @@ async function boot() {
     ]);
 
     // ④ 상태 설정
+    const apps = appsRes?.data || [];
     store.set({ user: meRes.data });
-    store.set({ apps: appsRes?.data || [] });
+    store.set({ apps });
 
-    // ⑤ 개인화 복원
-    await restorePersonal(cfg);
+    // ⑤ 개인화 복원 (현재 권한의 앱 목록 기준으로 필터)
+    await restorePersonal(cfg, apps);
 
     // ⑥ 자동 저장
     watchPersonal();

@@ -1,8 +1,8 @@
 // personalization.js
-import { api }   from './api.js';
+import { api, csrfHeaders, API_BASE } from './api.js';
 import { store } from '../store/store.js';
 
-const DELAY = window.__CFG__?.debounce || 900;
+const DELAY = window.__PORTAL_CONFIG__?.debounceMs || 900;
 let timer = null, started = false;
 
 export async function loadPersonal() {
@@ -12,27 +12,62 @@ export async function loadPersonal() {
   } catch { return {}; }
 }
 
-export async function restorePersonal(cfg) {
+/**
+ * 저장된 개인화 복원.
+ * @param apps 현재 사용자가 접근 가능한 앱 목록 (역할 변경 시 권한 없는 탭 제거)
+ */
+export async function restorePersonal(cfg, apps = []) {
   if (!cfg || !Object.keys(cfg).length) return;
   const { tabs: saved = [], activeTabId, ui = {} } = cfg;
+  const allowed = new Set(apps.map(a => a.appId));
+
+  const tabs = (Array.isArray(saved) ? saved : [])
+    .sort((a,b)=>(a.order??0)-(b.order??0))
+    .map(t=>({ tabId:t.tabId, appId:t.appId, appName:t.appName,
+                appUrl:t.appUrl, appType:t.appType||'iframe', appIcon:t.appIcon||'grid' }))
+    .filter(t => allowed.size === 0 || allowed.has(t.appId));   // 권한 없는 앱 탭 제거
+
   store.set({
-    tabs: Array.isArray(saved)
-      ? saved.sort((a,b)=>(a.order??0)-(b.order??0))
-              .map(t=>({ tabId:t.tabId, appId:t.appId, appName:t.appName,
-                          appUrl:t.appUrl, appType:t.appType||'iframe', appIcon:t.appIcon||'grid' }))
-      : [],
-    activeTabId: activeTabId || null,
+    tabs,
+    activeTabId: tabs.some(t=>t.tabId===activeTabId)
+      ? activeTabId
+      : (tabs[0]?.tabId ?? null),
     ui: { ...store.get().ui, ...ui },
   });
 }
 
 export function watchPersonal() {
   if (started) return; started = true;
-  const save = () => {
+
+  const snapshot = () => {
     const { tabs, activeTabId, ui } = store.get();
-    const body = { tabs: tabs.map((t,i)=>({...t,order:i})), activeTabId, ui };
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => api.savePersonal(body).catch(()=>{}), DELAY);
+    return { tabs: tabs.map((t,i)=>({...t,order:i})), activeTabId, ui };
   };
+
+  const save = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      api.savePersonal(snapshot()).catch(()=>{});
+    }, DELAY);
+  };
+
+  // 페이지 종료/이동/탭 숨김 시 디바운스 대기 중이던 변경을 즉시 전송 (유실 방지)
+  const flushNow = () => {
+    if (!timer) return;
+    clearTimeout(timer); timer = null;
+    fetch(API_BASE + '/personalization', {
+      method: 'PUT',
+      credentials: 'same-origin',
+      keepalive: true,
+      headers: { 'Content-Type':'application/json', ...csrfHeaders() },
+      body: JSON.stringify(snapshot()),
+    }).catch(()=>{});
+  };
+  window.addEventListener('pagehide', flushNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushNow();
+  });
+
   ['tabs','activeTabId','ui'].forEach(k => store.on(k, save));
 }

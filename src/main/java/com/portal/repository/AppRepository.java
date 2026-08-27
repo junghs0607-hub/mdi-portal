@@ -16,7 +16,8 @@ public interface AppRepository {
 
     @Select("SELECT app_id, app_name, app_url, app_icon, app_type, description, sort_order, enabled, roles " +
             "FROM apps WHERE enabled = 1 " +
-            "AND (roles = 'ALL' OR roles LIKE '%' || #{role} || '%') " +
+            // 콤마 구분 목록에서 정확히 해당 역할만 매칭 ('SUPERUSER' 같은 부분 오탐 방지)
+            "AND (roles = 'ALL' OR instr(',' || replace(roles, ' ', '') || ',', ',' || #{role} || ',') > 0) " +
             "ORDER BY sort_order ASC")
     List<App> findByRole(@Param("role") String role);
 

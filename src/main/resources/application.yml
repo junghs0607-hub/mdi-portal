@@ -8,8 +8,6 @@ server:
     include-message: always
 
 spring:
-  main:
-    allow-bean-definition-overriding: true
   thymeleaf:
     prefix: classpath:/templates/
     suffix: .html
