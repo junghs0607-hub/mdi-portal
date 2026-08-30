@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}프로젝트 · AI Video Platform{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>프로젝트</h1>
+    <p class="subtitle">AI 비디오 프로젝트를 관리하세요.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="/">대시보드</a>
+  </div>
+</section>
+
+<section class="panel project-editor" id="project-editor">
+  <h2 id="editor-title">새 프로젝트</h2>
+  <form id="project-form" class="form-grid">
+    <div class="field">
+      <label for="genre">장르</label>
+      <select id="genre" name="genre" required>
+        <option value="">선택하세요</option>
+        <option>광고</option>
+        <option>다큐멘터리</option>
+        <option>브이로그</option>
+        <option>교육</option>
+        <option>뉴스</option>
+        <option>엔터테인먼트</option>
+        <option>프로모션</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="topic">주제</label>
+      <input type="text" id="topic" name="topic" required placeholder="예: AI와 미래 직업" />
+    </div>
+    <div class="field">
+      <label for="duration_seconds">길이</label>
+      <select id="duration_seconds" name="duration_seconds" required>
+        <option value="">선택하세요</option>
+        <option value="30">30초</option>
+        <option value="60">60초</option>
+        <option value="90">90초</option>
+        <option value="120">120초</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="story_style">스토리 스타일</label>
+      <input type="text" id="story_style" name="story_style" required placeholder="예: 몰입형 내레이션" />
+    </div>
+    <div class="field">
+      <label for="video_style">영상 스타일</label>
+      <input type="text" id="video_style" name="video_style" required placeholder="예: 시네마틱" />
+    </div>
+    <div class="field">
+      <label for="aspect_ratio">화면 비율</label>
+      <select id="aspect_ratio" name="aspect_ratio">
+        <option value="9:16" selected>9:16 (세로)</option>
+        <option value="16:9">16:9 (가로)</option>
+        <option value="1:1">1:1 (정사각)</option>
+        <option value="4:5">4:5 (세로)</option>
+        <option value="5:4">5:4 (가로)</option>
+        <option value="4:3">4:3 (가로)</option>
+        <option value="3:4">3:4 (세로)</option>
+        <option value="21:9">21:9 (시네마)</option>
+      </select>
+    </div>
+    <div class="field field-actions">
+      <button type="submit" class="btn btn-primary" id="form-submit">생성</button>
+      <button type="button" class="btn btn-outline" id="form-cancel" hidden>취소</button>
+    </div>
+    <div class="form-msg" id="project-msg"></div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="list-head">
+    <h2>내 프로젝트</h2>
+    <span class="muted" id="project-count"></span>
+  </div>
+  <div id="project-list" class="project-list"></div>
+</section>
+
+<section class="panel pipeline-panel" id="pipeline-panel" hidden>
+  <div class="list-head">
+    <div>
+      <h2>Story + Script 파이프라인</h2>
+      <span class="muted" id="pipeline-project"></span>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-primary" id="pipeline-generate">대본 생성</button>
+      <button class="btn btn-outline" id="pipeline-close">닫기</button>
+    </div>
+  </div>
+  <div class="form-msg" id="pipeline-msg"></div>
+
+  <!-- Story Blueprint -->
+  <div class="pipeline-section" id="pipeline-story" hidden>
+    <h3>Story Blueprint</h3>
+    <div class="beats" id="beats-list"></div>
+  </div>
+
+  <!-- Transformation Blueprint -->
+  <div class="pipeline-section" id="pipeline-transformation" hidden>
+    <h3>Transformation Blueprint</h3>
+    <div class="transformation" id="transformation-box"></div>
+  </div>
+
+  <!-- Narration Script -->
+  <div class="pipeline-section" id="pipeline-script" hidden>
+    <h3>Narration Script</h3>
+    <div class="script-meta" id="script-meta"></div>
+    <div class="script-box" id="script-box"></div>
+    <div class="field field-actions">
+      <button class="btn btn-outline btn-sm" id="script-copy">대본 복사</button>
+    </div>
+  </div>
+</section>
+
+<section class="panel scene-panel" id="scene-panel" hidden>
+  <div class="list-head">
+    <div>
+      <h2>Scene + Prompt</h2>
+      <span class="muted" id="scene-project"></span>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-primary" id="scene-generate">Scene 생성</button>
+      <button class="btn btn-outline" id="scene-close">닫기</button>
+    </div>
+  </div>
+  <div class="form-msg" id="scene-msg"></div>
+
+  <!-- Whole pipeline as an async Job -->
+  <div class="pipeline-section" id="job-panel">
+    <h3>전체 파이프라인 (비동기 Job)</h3>
+    <p class="muted">분석 → 스토리/대본 → Scene/프롬프트 → TTS → AI 비디오 → 최종 렌더를 하나의 Job으로 실행합니다.</p>
+    <div class="field field-actions">
+      <button class="btn btn-primary" id="job-run">전체 실행</button>
+      <button class="btn btn-outline" id="job-cancel" hidden>취소</button>
+      <button class="btn btn-outline" id="job-retry" hidden>재시도</button>
+    </div>
+    <div class="form-msg" id="job-msg"></div>
+    <div class="job-progress" id="job-progress" hidden>
+      <div class="job-progress-bar"><div class="job-progress-fill" id="job-progress-fill"></div></div>
+      <div class="job-progress-meta" id="job-progress-meta"></div>
+      <div class="job-stages" id="job-stages"></div>
+    </div>
+  </div>
+
+  <!-- Shared Scene World -->
+  <div class="pipeline-section" id="scene-world" hidden>
+    <h3>공통 설정 (모든 Scene 적용)</h3>
+    <div class="form-grid world-grid" id="world-grid"></div>
+    <div class="field field-actions">
+      <button class="btn btn-outline btn-sm" id="world-save">공통 설정 저장</button>
+    </div>
+  </div>
+
+  <!-- TTS settings -->
+  <div class="pipeline-section" id="tts-settings" hidden>
+    <h3>TTS 설정</h3>
+    <div class="form-grid tts-grid">
+      <div class="field">
+        <label for="tts-provider">Provider</label>
+        <select id="tts-provider">
+          <option value="local">Local</option>
+          <option value="openai">OpenAI</option>
+          <option value="google">Google</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="tts-model">Model</label>
+        <input type="text" id="tts-model" placeholder="예: tts-1" />
+      </div>
+      <div class="field">
+        <label for="tts-voice">Voice</label>
+        <input type="text" id="tts-voice" placeholder="예: nova" />
+      </div>
+      <div class="field">
+        <label for="tts-language">Language</label>
+        <input type="text" id="tts-language" placeholder="ko" />
+      </div>
+      <div class="field">
+        <label for="tts-speed">Speed</label>
+        <input type="number" id="tts-speed" step="0.05" min="0.25" max="3" value="1.0" />
+      </div>
+      <div class="field">
+        <label for="tts-pitch">Pitch</label>
+        <input type="number" id="tts-pitch" step="0.05" min="0.25" max="3" value="1.0" />
+      </div>
+    </div>
+    <div class="field field-actions">
+      <button class="btn btn-outline btn-sm" id="tts-save">TTS 설정 저장</button>
+      <button class="btn btn-primary btn-sm" id="tts-generate">TTS 생성</button>
+      <span class="muted">모든 Scene에 적용</span>
+    </div>
+  </div>
+
+  <!-- Video settings -->
+  <div class="pipeline-section" id="video-settings" hidden>
+    <h3>Video 설정</h3>
+    <div class="form-grid tts-grid">
+      <div class="field">
+        <label for="video-provider">Provider</label>
+        <select id="video-provider">
+          <option value="local">Local</option>
+          <option value="openai">OpenAI</option>
+          <option value="google">Google</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="video-model">Model</label>
+        <input type="text" id="video-model" placeholder="예: sora-1" />
+      </div>
+      <div class="field">
+        <label for="video-api-url">API URL</label>
+        <input type="text" id="video-api-url" placeholder="https://api.openai.com/v1" />
+      </div>
+      <div class="field">
+        <label for="video-api-key">API Key</label>
+        <input type="text" id="video-api-key" placeholder="sk-..." />
+      </div>
+      <div class="field">
+        <label for="video-resolution">Resolution</label>
+        <input type="text" id="video-resolution" placeholder="1920x1080" />
+      </div>
+      <div class="field">
+        <label for="video-fps">FPS</label>
+        <input type="number" id="video-fps" step="1" min="1" max="60" value="30" />
+      </div>
+      <div class="field">
+        <label for="video-aspect-ratio">Aspect Ratio</label>
+        <select id="video-aspect-ratio">
+          <option value="9:16" selected>9:16 (세로)</option>
+          <option value="16:9">16:9 (가로)</option>
+          <option value="1:1">1:1 (정사각)</option>
+          <option value="4:5">4:5 (세로)</option>
+          <option value="5:4">5:4 (가로)</option>
+          <option value="4:3">4:3 (가로)</option>
+          <option value="3:4">3:4 (세로)</option>
+          <option value="21:9">21:9 (시네마)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field field-actions">
+      <button class="btn btn-outline btn-sm" id="video-save">Video 설정 저장</button>
+      <button class="btn btn-primary btn-sm" id="video-generate">비디오 생성</button>
+      <span class="muted">Scene Prompt → AI Video → 저장</span>
+    </div>
+  </div>
+
+  <!-- Composition (STEP 9 Remotion) -->
+  <div class="pipeline-section" id="composition-panel" hidden>
+    <h3>Remotion 최종 합성</h3>
+    <p class="muted">Scene Video + TTS + Subtitle → Remotion → Final MP4 (Scene/오디오 자동 동기화)</p>
+    <div class="field field-actions">
+      <button class="btn btn-outline btn-sm" id="compose-build">타임라인 생성</button>
+      <button class="btn btn-primary btn-sm" id="compose-render">MP4 렌더</button>
+    </div>
+    <div class="form-msg" id="compose-msg"></div>
+    <div class="compose-meta" id="compose-meta"></div>
+    <div class="compose-timeline" id="compose-timeline"></div>
+    <div class="compose-final" id="compose-final"></div>
+  </div>
+
+  <!-- Languages (STEP 12, multi-language) -->
+  <div class="pipeline-section" id="locale-panel">
+    <h3>다국어 버전</h3>
+    <p class="muted">Master Story → 번역/현지화 → 언어 스크립트 → 언어 TTS → 언어 자막 → Remotion → 언어 MP4</p>
+    <div class="form-msg" id="locale-msg"></div>
+    <div id="locale-list" class="locale-list"></div>
+  </div>
+
+  <!-- Scenes list -->
+  <div id="scene-list" class="scene-list"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/projects.js') }}"></script>
+{% endblock %}

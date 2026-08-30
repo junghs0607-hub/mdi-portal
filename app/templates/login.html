@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}로그인 · AI Video Platform{% endblock %}
+
+{% block content %}
+<section class="auth-panel">
+  <h1>로그인</h1>
+  <p class="subtitle">AI Video Platform에 로그인하세요.</p>
+
+  <form id="login-form" class="form" autocomplete="on">
+    <div class="field">
+      <label for="email">이메일</label>
+      <input type="email" id="email" name="email" required placeholder="you@example.com" />
+    </div>
+    <div class="field">
+      <label for="password">비밀번호</label>
+      <input type="password" id="password" name="password" required placeholder="비밀번호" />
+    </div>
+    <button type="submit" class="btn btn-primary btn-block" id="login-btn">로그인</button>
+    <div class="form-msg" id="login-msg"></div>
+  </form>
+
+  <p class="muted">
+    계정이 없으신가요? <a href="/register">회원가입</a>
+  </p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/login.js') }}"></script>
+{% endblock %}

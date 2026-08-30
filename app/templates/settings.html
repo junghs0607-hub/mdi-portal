@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}설정 · AI Video Platform{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>설정</h1>
+    <p class="subtitle">장르 및 AI Provider/Model 설정을 관리합니다.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="/projects">프로젝트</a>
+  </div>
+</section>
+
+<div class="tabs" id="settings-tabs">
+  <button class="tab active" data-tab="genres">장르</button>
+  <button class="tab" data-tab="ai">AI 설정</button>
+</div>
+
+<!-- ===================== Genres ===================== -->
+<section class="panel tab-panel active" id="panel-genres">
+  <div class="list-head">
+    <h2>장르</h2>
+    <button class="btn btn-primary btn-sm" id="genre-new-btn">+ 새 장르</button>
+  </div>
+
+  <form id="genre-form" class="genre-editor" hidden>
+    <h3 id="genre-form-title">새 장르</h3>
+    <div class="form-grid">
+      <div class="field">
+        <label for="genre-name">장르 이름</label>
+        <input type="text" id="genre-name" required />
+      </div>
+      <div class="field">
+        <label for="genre-order">정렬 순서</label>
+        <input type="number" id="genre-order" value="0" />
+      </div>
+    </div>
+    <div class="form-grid settings-grid">
+      <div class="field">
+        <label>Story (스토리)</label>
+        <textarea id="genre-story" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label>Visual (비주얼)</label>
+        <textarea id="genre-visual" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label>Camera (카메라)</label>
+        <textarea id="genre-camera" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label>Transformation (변환)</label>
+        <textarea id="genre-transformation" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label>Narration (내레이션)</label>
+        <textarea id="genre-narration" rows="3"></textarea>
+      </div>
+      <div class="field">
+        <label>Prompt (프롬프트)</label>
+        <textarea id="genre-prompt" rows="3"></textarea>
+      </div>
+    </div>
+    <div class="field field-actions">
+      <button type="submit" class="btn btn-primary" id="genre-submit">저장</button>
+      <button type="button" class="btn btn-outline" id="genre-cancel">취소</button>
+      <span class="form-msg" id="genre-msg"></span>
+    </div>
+  </form>
+
+  <div id="genre-list" class="genre-list"></div>
+</section>
+
+<!-- ===================== AI Settings ===================== -->
+<section class="panel tab-panel" id="panel-ai" hidden>
+  <div class="list-head">
+    <h2>AI Providers</h2>
+    <span class="muted" id="ai-count"></span>
+  </div>
+  <div id="ai-providers" class="ai-providers"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>window.SETTINGS_PAGE = true;</script>
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+{% endblock %}

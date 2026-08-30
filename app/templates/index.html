@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}AI Video Platform · 대시보드{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>AI Video Platform</h1>
+  <p class="subtitle">
+    AI 기반 영상 생성 · 편집 · 관리 플랫폼<br />
+    <small>STEP 1 — 프로젝트 구조 · DB 연결 · Health Check</small>
+  </p>
+</section>
+
+<section class="cards">
+  <div class="card">
+    <div class="card-title">
+      <span class="dot dot-blue"></span>
+      <h2>시스템 상태</h2>
+    </div>
+    <ul class="status-list">
+      <li>
+        <span class="label">서비스</span>
+        <span class="value" id="svc-service">—</span>
+      </li>
+      <li>
+        <span class="label">버전</span>
+        <span class="value" id="svc-version">—</span>
+      </li>
+      <li>
+        <span class="label">환경</span>
+        <span class="value" id="svc-env">—</span>
+      </li>
+      <li>
+        <span class="label">가동 시간</span>
+        <span class="value" id="svc-uptime">—</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span class="dot dot-green"></span>
+      <h2>DB 연결</h2>
+    </div>
+    <ul class="status-list">
+      <li>
+        <span class="label">상태</span>
+        <span class="value" id="db-status">확인 중…</span>
+      </li>
+      <li>
+        <span class="label">Dialect</span>
+        <span class="value" id="db-dialect">—</span>
+      </li>
+      <li>
+        <span class="label">오류</span>
+        <span class="value" id="db-error">—</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span class="dot dot-purple"></span>
+      <h2>빠른 링크</h2>
+    </div>
+    <ul class="link-list">
+      <li><a href="/api/health" target="_blank">GET /api/health</a></li>
+      <li><a href="/api/info" target="_blank">GET /api/info</a></li>
+    </ul>
+  </div>
+</section>
+{% endblock %}

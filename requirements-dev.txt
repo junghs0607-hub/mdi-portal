@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==8.2.2
+# Test-only convenience: provisions a throwaway PostgreSQL when no DATABASE_URL
+# is set. NOT required at runtime or in production.
+pgserver==0.1.4
+# Test-only: validates the locally rendered APNG clips. NOT required at runtime.
+pillow==12.3.0

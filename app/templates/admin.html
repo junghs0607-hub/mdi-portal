@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}관리자 · AI Video Platform{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
+{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>관리자 대시보드</h1>
+    <p class="subtitle">시스템 전반의 사용자, 콘텐츠, 생성 자원, Job, 로그, 시스템 설정을 관리합니다.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" href="/projects">프로젝트</a>
+    <button class="btn btn-outline" id="admin-refresh">새로고침</button>
+  </div>
+</section>
+
+<div class="tabs admin-tabs" id="admin-tabs">
+  <button class="tab active" data-tab="users">사용자</button>
+  <button class="tab" data-tab="genres">장르</button>
+  <button class="tab" data-tab="ai">AI Providers</button>
+  <button class="tab" data-tab="models">AI Models</button>
+  <button class="tab" data-tab="prompts">프롬프트 템플릿</button>
+  <button class="tab" data-tab="tts">TTS</button>
+  <button class="tab" data-tab="video">비디오 Providers</button>
+  <button class="tab" data-tab="jobs">Jobs</button>
+  <button class="tab" data-tab="logs">로그</button>
+  <button class="tab" data-tab="settings">시스템 설정</button>
+</div>
+
+<!-- ============ Users ============ -->
+<section class="panel tab-panel active" id="panel-users">
+  <div class="list-head">
+    <h2>사용자</h2>
+    <span class="muted" id="users-count"></span>
+  </div>
+  <div id="users-list" class="admin-list"></div>
+</section>
+
+<!-- ============ Genres ============ -->
+<section class="panel tab-panel" id="panel-genres" hidden>
+  <div class="list-head">
+    <h2>장르</h2>
+    <button class="btn btn-primary btn-sm" id="admin-genre-new">+ 새 장르</button>
+  </div>
+  <div id="genres-list" class="admin-list"></div>
+</section>
+
+<!-- ============ AI Providers ============ -->
+<section class="panel tab-panel" id="panel-ai" hidden>
+  <div class="list-head">
+    <h2>AI Providers</h2>
+    <span class="muted" id="ai-providers-count"></span>
+  </div>
+  <div id="ai-providers-list" class="admin-list"></div>
+</section>
+
+<!-- ============ AI Models ============ -->
+<section class="panel tab-panel" id="panel-models" hidden>
+  <div class="list-head">
+    <h2>AI Models</h2>
+    <span class="muted" id="ai-models-count"></span>
+    <button class="btn btn-primary btn-sm" id="ai-models-new">+ 새 모델</button>
+  </div>
+  <form id="admin-model-form" class="admin-form" hidden>
+    <div class="form-grid">
+      <div class="field">
+        <label for="model-provider">Provider</label>
+        <select id="model-provider"></select>
+      </div>
+      <div class="field">
+        <label for="model-name">모델 이름</label>
+        <input type="text" id="model-name" placeholder="gpt-4o-mini" />
+      </div>
+      <div class="field">
+        <label for="model-display">표시 이름</label>
+        <input type="text" id="model-display" placeholder="GPT-4o mini" />
+      </div>
+      <div class="field field-actions">
+        <button type="submit" class="btn btn-primary btn-sm">저장</button>
+        <button type="button" class="btn btn-outline btn-sm" id="model-cancel">취소</button>
+      </div>
+    </div>
+  </form>
+  <div id="ai-models-list" class="admin-list"></div>
+</section>
+
+<!-- ============ Prompt Templates ============ -->
+<section class="panel tab-panel" id="panel-prompts" hidden>
+  <div class="list-head">
+    <h2>프롬프트 템플릿</h2>
+    <span class="muted" id="prompts-count"></span>
+    <button class="btn btn-primary btn-sm" id="admin-prompt-new">+ 새 템플릿</button>
+  </div>
+  <div class="admin-hint">
+    지원 변수: <code>{{genre}}</code>, <code>{{topic}}</code>, <code>{{style}}</code>,
+    <code>{{duration}}</code>, <code>{{language}}</code>, <code>{{blueprint}}</code>,
+    <code>{{scene}}</code>, <code>{{consistencyLock}}</code>
+  </div>
+  <form id="admin-prompt-form" class="admin-form" hidden>
+    <div class="form-grid">
+      <div class="field">
+        <label for="prompt-name">템플릿 이름</label>
+        <input type="text" id="prompt-name" />
+      </div>
+      <div class="field">
+        <label for="prompt-key">Key</label>
+        <input type="text" id="prompt-key" placeholder="default-video" />
+      </div>
+      <div class="field">
+        <label for="prompt-category">분류</label>
+        <select id="prompt-category">
+          <option value="video">video</option>
+          <option value="story">story</option>
+          <option value="tts">tts</option>
+          <option value="scene">scene</option>
+          <option value="other">기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="prompt-desc">설명</label>
+        <input type="text" id="prompt-desc" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="prompt-content">프롬프트 내용</label>
+      <textarea id="prompt-content" rows="6"></textarea>
+    </div>
+    <div class="form-grid">
+      <div class="field toggle-field">
+        <label class="toggle"><input type="checkbox" id="prompt-active" checked> 활성</label>
+      </div>
+      <div class="field toggle-field">
+        <label class="toggle"><input type="checkbox" id="prompt-default"> 기본</label>
+      </div>
+    </div>
+    <div class="field field-actions">
+      <button type="submit" class="btn btn-primary btn-sm">저장</button>
+      <button type="button" class="btn btn-outline btn-sm" id="prompt-cancel">취소</button>
+      <span class="muted" id="prompt-vars-used"></span>
+    </div>
+  </form>
+  <div id="prompts-list" class="admin-list"></div>
+</section>
+
+<!-- ============ TTS ============ -->
+<section class="panel tab-panel" id="panel-tts" hidden>
+  <div class="list-head">
+    <h2>TTS 설정</h2>
+    <span class="muted" id="tts-adapters-info"></span>
+  </div>
+  <div id="tts-layout"></div>
+</section>
+
+<!-- ============ Video Providers ============ -->
+<section class="panel tab-panel" id="panel-video" hidden>
+  <div class="list-head">
+    <h2>비디오 Providers</h2>
+    <span class="muted" id="video-adapters-info"></span>
+  </div>
+  <div id="video-layout"></div>
+</section>
+
+<!-- ============ Jobs ============ -->
+<section class="panel tab-panel" id="panel-jobs" hidden>
+  <div class="list-head">
+    <h2>전체 Jobs</h2>
+    <span class="muted" id="jobs-count"></span>
+    <select id="jobs-status-filter" class="admin-select">
+      <option value="">전체 상태</option>
+      <option value="QUEUED">QUEUED</option>
+      <option value="ANALYZING">ANALYZING</option>
+      <option value="SCRIPT">SCRIPT</option>
+      <option value="PROMPT">PROMPT</option>
+      <option value="TTS">TTS</option>
+      <option value="VIDEO">VIDEO</option>
+      <option value="RENDERING">RENDERING</option>
+      <option value="COMPLETED">COMPLETED</option>
+      <option value="FAILED">FAILED</option>
+      <option value="CANCELLED">CANCELLED</option>
+    </select>
+  </div>
+  <div id="jobs-list" class="admin-list"></div>
+</section>
+
+<!-- ============ Logs ============ -->
+<section class="panel tab-panel" id="panel-logs" hidden>
+  <div class="list-head">
+    <h2>시스템 로그</h2>
+    <span class="muted" id="logs-count"></span>
+    <select id="logs-level-filter" class="admin-select">
+      <option value="">전체 레벨</option>
+      <option value="info">info</option>
+      <option value="warning">warning</option>
+      <option value="error">error</option>
+    </select>
+  </div>
+  <div id="logs-list" class="admin-list"></div>
+</section>
+
+<!-- ============ System Settings ============ -->
+<section class="panel tab-panel" id="panel-settings" hidden>
+  <div class="list-head">
+    <h2>시스템 설정</h2>
+    <span class="muted" id="sys-settings-count"></span>
+    <button class="btn btn-primary btn-sm" id="sys-setting-new">+ 새 설정</button>
+  </div>
+  <form id="sys-setting-form" class="admin-form" hidden>
+    <div class="form-grid">
+      <div class="field">
+        <label for="sys-key">Key</label>
+        <input type="text" id="sys-key" placeholder="site.name" />
+      </div>
+      <div class="field">
+        <label for="sys-value">Value (JSON)</label>
+        <input type="text" id="sys-value" placeholder='{"brand": "AI Video"}' />
+      </div>
+    </div>
+    <div class="field">
+      <label for="sys-desc">설명</label>
+      <input type="text" id="sys-desc" />
+    </div>
+    <div class="field field-actions">
+      <button type="submit" class="btn btn-primary btn-sm">저장</button>
+      <button type="button" class="btn btn-outline btn-sm" id="sys-setting-cancel">취소</button>
+      <span class="muted" id="sys-msg"></span>
+    </div>
+  </form>
+  <div id="sys-settings-list" class="admin-list"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>window.ADMIN_PAGE = true;</script>
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
