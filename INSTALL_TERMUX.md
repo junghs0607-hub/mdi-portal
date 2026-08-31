@@ -1,15 +1,23 @@
 # Termux (Android) 설치 가이드 — AI Video Platform
 
-이 앱은 **Flask + PostgreSQL** 웹 서버입니다. Android의 **Termux**에서도
-동일하게 설치·실행할 수 있습니다. (Windows용은 `INSTALL_WINDOWS.md` 참고)
+이 앱은 **Flask + PostgreSQL(또는 SQLite)** 웹 서버입니다. Android의
+**Termux**에서도 동일하게 설치·실행할 수 있습니다. (Windows용은
+`INSTALL_WINDOWS.md` 참고)
+
+> **Termux에서는 SQLite 모드가 권장**됩니다. PostgreSQL 설치와 `psycopg2`
+> 컴파일이 필요 없어 설치 시간이 훨씬 짧습니다:
+> ```bash
+> USE_SQLITE=1 bash scripts/install_termux.sh
+> ```
 
 > **핵심 한계 (반드시 읽을 것)**
 > - 최종 MP4 합성용 **Remotion**은 헤드리스 Chrome을 필요로 하는데, Android(Termux)에서는
 >   공식적으로 지원되는 Chrome 빌드가 없어 **최종 MP4 렌더링은 대개 불가**합니다.
 >   대신 회원가입/프로젝트/스토리·스크립트/장르/TTS/Scene별 AI 비디오(외부 API) 기능은
 >   정상 동작합니다. Remotion 합성만 대체 수단이 필요합니다(아래 '한계' 섹션).
-> - `psycopg2-binary`는 Android용 prebuilt 휠이 없어, 설치 스크립트가 **소스에서 직접
->   컴파일**합니다(`clang` + `postgresql` 자동 설치).
+> - PostgreSQL 모드에서 `psycopg2-binary`는 Android용 prebuilt 휠이 없어
+>   설치 스크립트가 **소스에서 직접 컴파일**합니다(`clang` + `postgresql` 자동 설치).
+>   SQLite 모드에서는 이 단계 자체가 없습니다.
 
 ---
 
@@ -18,17 +26,27 @@
 1. **Termux 설치** — 가능하면 **F-Droid/GitHub 릴리스** 빌드를 쓰세요.
    (Play Store 버전은 더 이상 업데이트되지 않습니다.)
    <https://f-droid.org/packages/com.termux/>
-2. Termux를 열고 아래 패키지만 미리 깔아도 좋습니다(스크립트가 자동으로
-   설치하지만, 미리 깔면 에러 위치를 알기 쉽습니다):
+2. (PostgreSQL 모드일 때만) 아래 패키지를 미리 깔아도 좋습니다(스크립트가
+   자동으로 설치하지만, 미리 깔면 에러 위치를 알기 쉽습니다).
+   **SQLite 모드(`USE_SQLITE=1`)라면 `python`만 필요**합니다:
    ```bash
    pkg update -y
+   # PostgreSQL 모드
    pkg install -y python postgresql clang
+   # SQLite 모드
+   pkg install -y python
    ```
 
 ## 2. 설치
 
 프로젝트 루트(`app/` 디렉터리가 있는 폴더)에서:
 
+**SQLite 모드 (권장, PostgreSQL 불필요):**
+```bash
+USE_SQLITE=1 bash scripts/install_termux.sh
+```
+
+**PostgreSQL 모드:**
 ```bash
 bash scripts/install_termux.sh
 ```
@@ -37,24 +55,28 @@ bash scripts/install_termux.sh
 
 | 옵션 | 효과 |
 | ---- | ---- |
+| `USE_SQLITE=1` | **PostgreSQL 없이** SQLite 파일 DB 사용 (`instance/aivideo.db`) |
 | `PORT=9000` | `.env`의 `APP_PORT`를 9000으로 설정 |
 | `INSTALL_REMOTION=1` | Node.js + Remotion 의존성 설치 시도 (렌더링은 불가할 수 있음) |
 | `SKIP_DB=1` | PostgreSQL 시작/확인 건너뜀 |
 | `DEV_DEPS=1` | `requirements-dev.txt` 설치 (개발/테스트용) |
 
-스크립트가 하는 일:
+스크립트가 하는 일 (PostgreSQL 모드 기준):
 
-1. `pkg install python postgresql clang`
+1. `pkg install python postgresql clang` (SQLite 모드는 `python`만)
 2. `.venv` 생성 + 의존성 설치 — `psycopg2-binary`만 빼고 설치한 뒤
-   `psycopg2`를 **소스 컴파일**로 설치 (Android 휠 부재 때문)
+   `psycopg2`를 **소스 컴파일**로 설치 (Android 휠 부재 때문, SQLite 모드는 생략)
 3. `.env` 생성 — `SECRET_KEY` / `JWT_SECRET_KEY` 자동 무작위 생성
-4. PostgreSQL 클러스터 시작 + 연결 확인
+4. PostgreSQL 클러스터 시작 + 연결 확인 (SQLite 모드는 파일 경로 확인)
 5. (옵션) Remotion 준비
 6. 앱 부팅 검증 (DB가 없어도 부팅되는지 확인)
 
 > 스크립트는 재실행해도 안전합니다. 기존 `.venv` / `.env`는 유지됩니다.
 
-## 3. 데이터베이스 초기화 (1회만)
+## 3. 데이터베이스 초기화 (1회만, PostgreSQL 모드)
+
+> **SQLite 모드(`USE_SQLITE=1`)라면 이 단계가 불필요합니다.** DB 파일은
+> 첫 부팅 시 자동 생성됩니다. 바로 [4. 실행](#4-실행)으로 건너뛰세요.
 
 ```bash
 bash scripts/init_db_termux.sh

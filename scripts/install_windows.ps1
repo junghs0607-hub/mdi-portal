@@ -6,14 +6,18 @@
 #   [1/6] Python 3.11+ detection
 #   [2/6] Virtualenv (.venv) + dependency install
 #   [3/6] .env preparation (auto-generates SECRET_KEY / JWT_SECRET_KEY)
-#   [4/6] PostgreSQL reachability check
+#   [4/6] Database check (PostgreSQL by default; SQLite with -UseSQLite)
 #   [5/6] Remotion renderer (optional, requires Node.js 18+)
 #   [6/6] App boot verification
 #
 # Usage (from the project root, i.e. the folder containing `app/`):
 #   powershell -ExecutionPolicy Bypass -File scripts\install_windows.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\install_windows.ps1 -UseSQLite
 #
 # Options:
+#   -UseSQLite              Use a local SQLite file instead of PostgreSQL
+#                           (no DB server needed; DATABASE_URL is set to
+#                           instance\aivideo.db automatically)
 #   -Port 9000              Write APP_PORT=9000 into .env
 #   -InstallRemotion        Also run `npm ci` in remotion/ + headless browser
 #   -SkipDbCheck            Skip the PostgreSQL reachability check
@@ -23,6 +27,7 @@
 # =============================================================================
 param(
     [int]$Port = 0,
+    [switch]$UseSQLite,
     [switch]$InstallRemotion,
     [switch]$SkipDbCheck,
     [switch]$DevDependencies
@@ -155,9 +160,27 @@ if (Test-Path .env) {
     Write-Host '  - Initial admin account: check ADMIN_EMAIL / ADMIN_PASSWORD in .env'
 }
 
-# --- [4/6] PostgreSQL ------------------------------------------------------
-Write-Step '[4/6] PostgreSQL check'
-if ($SkipDbCheck) {
+if ($UseSQLite) {
+    $envText = Get-Content .env -Raw -Encoding UTF8
+    $dbFile = Join-Path $ProjectDir 'instance\aivideo.db'
+    $sqliteUri = 'sqlite:///' + $dbFile.Replace('\', '/')
+    if ($envText -match "(?m)^DATABASE_URL=.+$") {
+        $envText = $envText -replace "(?m)^DATABASE_URL=.+$", { param($m) "DATABASE_URL=$sqliteUri" }
+    } else {
+        $envText = $envText.TrimEnd() + "`nDATABASE_URL=$sqliteUri`n"
+    }
+    [System.IO.File]::WriteAllText((Join-Path $ProjectDir '.env'), $envText)
+    if (-not (Test-Path (Join-Path $ProjectDir 'instance'))) {
+        New-Item -ItemType Directory -Path (Join-Path $ProjectDir 'instance') | Out-Null
+    }
+    Write-Host ("DATABASE_URL set to SQLite: {0}" -f $sqliteUri)
+}
+
+# --- [4/6] Database --------------------------------------------------------
+Write-Step '[4/6] Database check'
+if ($UseSQLite) {
+    Write-Host 'SQLite mode - no DB server needed (file: instance\aivideo.db).'
+} elseif ($SkipDbCheck) {
     Write-Host 'Skipped (-SkipDbCheck).'
 } else {
     $dbHost = '127.0.0.1'
@@ -232,11 +255,18 @@ Write-Host ''
 Write-Host '============================================================' -ForegroundColor Green
 Write-Host 'Setup complete! Next steps:' -ForegroundColor Green
 Write-Host '============================================================' -ForegroundColor Green
-Write-Host '  1) One-time DB role/database creation (PostgreSQL superuser needed):'
-Write-Host '       powershell -ExecutionPolicy Bypass -File scripts\init_db_windows.ps1'
-Write-Host '  2) Start the development server:'
-Write-Host '       powershell -ExecutionPolicy Bypass -File scripts\start_dev.ps1'
-Write-Host '  3) Open http://localhost:8000  (health: /api/health)'
+if ($UseSQLite) {
+    Write-Host '  1) Start the development server (no DB setup needed):'
+    Write-Host '       powershell -ExecutionPolicy Bypass -File scripts\start_dev.ps1'
+    Write-Host '  2) Open http://localhost:8000  (health: /api/health)'
+    Write-Host '  (SQLite mode: database file instance\aivideo.db is created on first boot)'
+} else {
+    Write-Host '  1) One-time DB role/database creation (PostgreSQL superuser needed):'
+    Write-Host '       powershell -ExecutionPolicy Bypass -File scripts\init_db_windows.ps1'
+    Write-Host '  2) Start the development server:'
+    Write-Host '       powershell -ExecutionPolicy Bypass -File scripts\start_dev.ps1'
+    Write-Host '  3) Open http://localhost:8000  (health: /api/health)'
+}
 Write-Host '  Initial admin account: see ADMIN_EMAIL / ADMIN_PASSWORD in .env'
 Write-Host 'Uninstall (optional): powershell -ExecutionPolicy Bypass -File scripts\uninstall_windows.ps1'
 

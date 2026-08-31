@@ -195,6 +195,19 @@ AI 기반 영상 생성·편집·관리 플랫폼. **Flask + PostgreSQL** 스택
 | **Windows** | [`INSTALL_WINDOWS.md`](INSTALL_WINDOWS.md) | `powershell -ExecutionPolicy Bypass -File scripts\install_windows.ps1` |
 | **Termux (Android)** | [`INSTALL_TERMUX.md`](INSTALL_TERMUX.md) | `bash scripts/install_termux.sh` |
 
+**데이터베이스 선택** — PostgreSQL(기본) 또는 **SQLite(서버 불필요)**:
+
+| 플랫폼 | SQLite 설치 |
+| ------ | ----------- |
+| Linux / macOS | `USE_SQLITE=1 bash scripts/setup.sh` |
+| Windows | `powershell -ExecutionPolicy Bypass -File scripts\install_windows.ps1 -UseSQLite` |
+| Termux (권장) | `USE_SQLITE=1 bash scripts/install_termux.sh` |
+
+SQLite 모드는 단일 파일 DB(`instance/aivideo.db`, 첫 부팅 시 자동 생성)를
+사용해 PostgreSQL 설치/초기화 단계를 생략합니다 — 로컬 개발·체험에 적합하고,
+동시 작업이 많은 팀/운영 환경에는 PostgreSQL을 권장합니다.
+`DATABASE_URL`(`sqlite:///...`) 또는 `SQLITE_PATH`로 수동 설정도 가능합니다.
+
 > **Windows/Termux 공통 한계**: 최종 MP4 합성용 **Remotion**은 공식 지원
 > 플랫폼(Windows/macOS/Linux)의 헤드리스 Chrome을 요구합니다. **Termux(Android)
 > 에서는 최종 MP4 렌더링이 대개 불가**하며, Windows에서는
@@ -209,7 +222,7 @@ AI 기반 영상 생성·편집·관리 플랫폼. **Flask + PostgreSQL** 스택
 | 언어       | Python 3.11+                             |
 | 웹 프레임워크 | Flask 3.x                          |
 | ORM        | Flask-SQLAlchemy 3.x                     |
-| DB         | PostgreSQL 16+                           |
+| DB         | PostgreSQL 16+ (or SQLite — server-less, `USE_SQLITE=1`) |
 | 인증       | Flask-JWT-Extended (JWT) + scrypt        |
 | AI 통신    | requests (OpenAI/Google/Anthropic/Custom) |
 | WSGI 서버  | Gunicorn (production)                    |

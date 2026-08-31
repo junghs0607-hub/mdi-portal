@@ -18,16 +18,41 @@ _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(_BASE_DIR, ".env"))
 
 
+def _sqlite_uri(path: str) -> str:
+    """Build a SQLAlchemy ``sqlite:///`` URI from a filesystem path.
+
+    Relative paths are anchored at the project root so the database file
+    location does not depend on the current working directory. The parent
+    directory is created if missing.
+    """
+    if not os.path.isabs(path):
+        path = os.path.abspath(os.path.join(_BASE_DIR, path))
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    # Normalize to forward slashes:
+    #   POSIX:   /var/x.db      -> sqlite:////var/x.db
+    #   Windows: C:/x/y.db      -> sqlite:///C:/x/y.db
+    return "sqlite:///" + path.replace("\\", "/")
+
+
 def _build_database_uri() -> str:
-    """Build a PostgreSQL URI from the environment.
+    """Build the database URI from the environment.
+
+    Supported backends: PostgreSQL (default) and SQLite (file, no server).
 
     Priority:
-        1. DATABASE_URL  (explicit, recommended)
-        2. Assembled from DB_HOST / DB_PORT / DB_NAME / DB_USER / DB_PASSWORD
+        1. DATABASE_URL  (explicit, recommended; ``postgresql://`` or ``sqlite://``)
+        2. SQLITE_PATH   (file path; a ``sqlite:///`` URI is built from it)
+        3. Assembled from DB_HOST / DB_PORT / DB_NAME / DB_USER / DB_PASSWORD
     """
     explicit = os.getenv("DATABASE_URL")
     if explicit:
         return explicit
+
+    sqlite_path = os.getenv("SQLITE_PATH")
+    if sqlite_path:
+        return _sqlite_uri(sqlite_path)
 
     host = os.getenv("DB_HOST", "localhost")
     port = os.getenv("DB_PORT", "5432")
@@ -38,13 +63,32 @@ def _build_database_uri() -> str:
     return f"postgresql://{user}:{password}@{host}:{port}/{name}"
 
 
+def _engine_options(uri: str) -> dict:
+    """Dialect-appropriate SQLAlchemy engine options.
+
+    SQLite: no server-side pool tuning; connections must be shareable across
+    Flask/worker threads. PostgreSQL: bounded queue pool + pre-ping.
+    """
+    if uri.startswith("sqlite"):
+        return {
+            "pool_pre_ping": True,
+            "connect_args": {"check_same_thread": False},
+        }
+    return {
+        "pool_pre_ping": True,
+        "pool_size": 5,
+        "max_overflow": 5,
+        "pool_timeout": 10,
+    }
+
+
 class Config:
     """Base configuration."""
 
     # --- Application ------------------------------------------------------
     # >= 32 bytes so the HMAC-SHA256 key meets the recommended length.
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-me-0123456789abcdef")
-    APP_VERSION = os.getenv("APP_VERSION", "0.1.0")
+    APP_VERSION = os.getenv("APP_VERSION", "0.2.0")
     ENV_LABEL = os.getenv("FLASK_ENV", "development")
     JSON_SORT_KEYS = False
 
@@ -74,15 +118,12 @@ class Config:
     JOBS_MAX_WORKERS = max(1, int(os.getenv("JOB_MAX_WORKERS", "2")))
 
     # --- Database ---------------------------------------------------------
+    # PostgreSQL by default; SQLite (file) is supported via DATABASE_URL or
+    # SQLITE_PATH (see _build_database_uri / _sqlite_uri).
     SQLALCHEMY_DATABASE_URI = _build_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     # Fail loudly rather than silently masking connection problems in STEP 1.
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "pool_pre_ping": True,
-        "pool_size": 5,
-        "max_overflow": 5,
-        "pool_timeout": 10,
-    }
+    SQLALCHEMY_ENGINE_OPTIONS = _engine_options(SQLALCHEMY_DATABASE_URI)
 
 
 class DevelopmentConfig(Config):

@@ -64,43 +64,57 @@ def _ensure_schema(app: Flask) -> None:
     """Idempotently apply column additions for pre-existing deployments.
 
     ``db.create_all()`` creates missing TABLES but does NOT add columns to
-    existing tables. This helper runs safe ``ADD COLUMN IF NOT EXISTS``
-    statements so installs created in earlier steps upgrade in place.
-    """
-    from sqlalchemy import text
+    existing tables. This helper upgrades in place for both supported
+    dialects:
 
-    # Column additions for pre-existing deployments (idempotent).
-    statements = [
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "aspect_ratio VARCHAR(10) NOT NULL DEFAULT '9:16'",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "tts_provider VARCHAR(40) NOT NULL DEFAULT 'local'",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "tts_model VARCHAR(120) NOT NULL DEFAULT ''",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "tts_voice VARCHAR(120) NOT NULL DEFAULT ''",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "tts_language VARCHAR(20) NOT NULL DEFAULT 'ko'",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "tts_speed FLOAT NOT NULL DEFAULT 1.0",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "tts_pitch FLOAT NOT NULL DEFAULT 1.0",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "video_provider VARCHAR(40) NOT NULL DEFAULT 'local'",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "video_model VARCHAR(120) NOT NULL DEFAULT ''",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "video_api_url VARCHAR(255) NOT NULL DEFAULT ''",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "video_api_key VARCHAR(512) NOT NULL DEFAULT ''",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "video_resolution VARCHAR(20) NOT NULL DEFAULT '1920x1080'",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "video_fps FLOAT NOT NULL DEFAULT 30.0",
-        "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
-        "video_aspect_ratio VARCHAR(10) NOT NULL DEFAULT '9:16'",
+    * PostgreSQL: ``ALTER TABLE ... ADD COLUMN IF NOT EXISTS``
+    * SQLite (and other dialects without that syntax): inspect the existing
+      columns first and only issue ``ALTER TABLE ... ADD COLUMN`` for the
+      missing ones.
+    """
+    from sqlalchemy import inspect, text
+
+    # (column, column definition) additions for pre-existing deployments.
+    column_defs = [
+        ("aspect_ratio", "VARCHAR(10) NOT NULL DEFAULT '9:16'"),
+        ("tts_provider", "VARCHAR(40) NOT NULL DEFAULT 'local'"),
+        ("tts_model", "VARCHAR(120) NOT NULL DEFAULT ''"),
+        ("tts_voice", "VARCHAR(120) NOT NULL DEFAULT ''"),
+        ("tts_language", "VARCHAR(20) NOT NULL DEFAULT 'ko'"),
+        ("tts_speed", "FLOAT NOT NULL DEFAULT 1.0"),
+        ("tts_pitch", "FLOAT NOT NULL DEFAULT 1.0"),
+        ("video_provider", "VARCHAR(40) NOT NULL DEFAULT 'local'"),
+        ("video_model", "VARCHAR(120) NOT NULL DEFAULT ''"),
+        ("video_api_url", "VARCHAR(255) NOT NULL DEFAULT ''"),
+        ("video_api_key", "VARCHAR(512) NOT NULL DEFAULT ''"),
+        ("video_resolution", "VARCHAR(20) NOT NULL DEFAULT '1920x1080'"),
+        ("video_fps", "FLOAT NOT NULL DEFAULT 30.0"),
+        ("video_aspect_ratio", "VARCHAR(10) NOT NULL DEFAULT '9:16'"),
     ]
-    for stmt in statements:
+
+    # Flask-SQLAlchemy 3.x exposes ``db.engine`` as a property; older setups
+    # used a method. Support both.
+    engine = db.engine() if callable(db.engine) else db.engine
+    dialect = engine.dialect.name
+    try:
+        existing = {
+            col["name"]
+            for col in inspect(engine).get_columns("video_projects")
+        }
+    except Exception as exc:  # noqa: BLE001 - table may not exist yet
+        app.logger.warning("Schema inspect skipped: %s", exc)
+        return
+
+    for column, definition in column_defs:
+        if dialect == "postgresql":
+            stmt = (
+                "ALTER TABLE video_projects ADD COLUMN IF NOT EXISTS "
+                f"{column} {definition}"
+            )
+        else:
+            if column in existing:
+                continue
+            stmt = f"ALTER TABLE video_projects ADD COLUMN {column} {definition}"
         try:
             db.session.execute(text(stmt))
             db.session.commit()
