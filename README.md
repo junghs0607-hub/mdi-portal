@@ -187,6 +187,21 @@ AI 기반 영상 생성·편집·관리 플랫폼. **Flask + PostgreSQL** 스택
 
 ---
 
+## 설치 가이드 (플랫폼별)
+
+| 플랫폼 | 가이드 | 설치 명령 |
+| ------ | ------ | --------- |
+| **Linux / macOS** | (아래 shell 스크립트) | `bash scripts/setup.sh` |
+| **Windows** | [`INSTALL_WINDOWS.md`](INSTALL_WINDOWS.md) | `powershell -ExecutionPolicy Bypass -File scripts\install_windows.ps1` |
+| **Termux (Android)** | [`INSTALL_TERMUX.md`](INSTALL_TERMUX.md) | `bash scripts/install_termux.sh` |
+
+> **Windows/Termux 공통 한계**: 최종 MP4 합성용 **Remotion**은 공식 지원
+> 플랫폼(Windows/macOS/Linux)의 헤드리스 Chrome을 요구합니다. **Termux(Android)
+> 에서는 최종 MP4 렌더링이 대개 불가**하며, Windows에서는
+> `install_windows.ps1 -InstallRemotion`(Node.js 18+)으로 활성화할 수 있습니다.
+> 회원가입/프로젝트/스토리·스크립트/TTS/Scene별 AI 비디오 기능은 모든 플랫폼에서
+> 동일하게 동작합니다.
+
 ## 기술 스택
 
 | 영역       | 기술                                     |
